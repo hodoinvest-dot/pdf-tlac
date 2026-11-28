@@ -1,9 +1,9 @@
-const CACHE = 'pdf-tlac-v22';
+const CACHE = 'pdf-tlac-v23';
 const LIBS = 'pdf-tlac-lib-b964ed49';   // knižnice: menia sa zriedka, preto zvlášť (build.py sem dá odtlačok)
 const SHARED = 'pdf-tlac-shared';
 const APPS = ['pdf/', 'word/', 'excel/', 'poznamky/'];
 const ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'manifest.webmanifest'];
-const PAGES = ['./'].concat(APPS.map((a) => './' + a));
+const PAGES = ['./', './navod.html', './sukromie.html'].concat(APPS.map((a) => './' + a));
 const ASSETS = PAGES.concat(ICONS.map((f) => './' + f), ...APPS.map((a) => ICONS.map((f) => './' + a + f)));
 const LIBFILES = ['pdf.min.js', 'pdf.worker.min.js', 'mammoth.min.js', 'xlsx.min.js', 'docx.umd.js', 'pdf-lib.min.js', 'fontkit.min.js',
   'dejavu.b64.txt', 'dejavu-bold.b64.txt', 'fonts.css'].map((f) => './lib/' + f);
