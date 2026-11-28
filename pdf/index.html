@@ -3,7 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PDF Tlač</title>
+<title>Upraviť a vytlačiť PDF online zadarmo – PDF Tlač</title>
+<meta name="description" content="Vytlač, podpíš, zmenši, rozdeľ alebo vyplň PDF priamo v prehliadači. Bez registrácie, funguje aj offline a súbory sa nikam neodosielajú.">
+<link rel="canonical" href="https://pdftlac.sk/pdf/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PDF Tlač">
+<meta property="og:locale" content="sk_SK">
+<meta property="og:title" content="Upraviť a vytlačiť PDF online zadarmo – PDF Tlač">
+<meta property="og:description" content="Vytlač, podpíš, zmenši, rozdeľ alebo vyplň PDF priamo v prehliadači. Bez registrácie, funguje aj offline a súbory sa nikam neodosielajú.">
+<meta property="og:url" content="https://pdftlac.sk/pdf/">
+<meta property="og:image" content="https://pdftlac.sk/pdf/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Upraviť a vytlačiť PDF online zadarmo – PDF Tlač">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Upraviť a vytlačiť PDF online zadarmo – PDF Tlač">
+<meta name="twitter:description" content="Vytlač, podpíš, zmenši, rozdeľ alebo vyplň PDF priamo v prehliadači. Bez registrácie, funguje aj offline a súbory sa nikam neodosielajú.">
+<meta name="twitter:image" content="https://pdftlac.sk/pdf/og.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "PDF Tlač", "alternateName": "Upraviť a vytlačiť PDF online zadarmo – PDF Tlač", "url": "https://pdftlac.sk/pdf/", "description": "Vytlač, podpíš, zmenši, rozdeľ alebo vyplň PDF priamo v prehliadači. Bez registrácie, funguje aj offline a súbory sa nikam neodosielajú.", "inLanguage": "sk", "image": "https://pdftlac.sk/pdf/og.jpg", "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, macOS, Linux, Android, iOS (v prehliadači)", "browserRequirements": "Chrome, Edge, Firefox alebo Safari", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "featureList": ["Tlač PDF", "Úprava a podpis PDF", "Zmenšenie a rozdelenie PDF", "Vyplnenie PDF formulára", "Fotky do PDF", "Word .docx", "Excel .xlsx a .csv", "E-faktúry XML", "Poznámkový blok", "Funguje offline"], "publisher": {"@type": "Organization", "name": "ALFA TEAM, s.r.o.", "url": "https://pdftlac.sk/"}}</script>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#d93025">
@@ -448,7 +466,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           <rect x="9" y="19" width="14" height="10" rx="1" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
         </svg>
         <div style="min-width:0">
-          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v23 · <b>beta</b></button></h1>
+          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v24 · <b>beta</b></button></h1>
           <div class="file-name" id="fileName">PDF, Word a Excel</div>
         </div>
       </div>
@@ -778,7 +796,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 
 <div class="modal-back" id="aboutBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v23 · beta</span></h3>
+    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v24 · beta</span></h3>
     <p>Bezplatná apka na otvorenie, úpravu, tlač a uloženie PDF, Word a Excel súborov. Funguje aj bez internetu.</p>
     <p>Je to <b>beta verzia</b>. Ešte ju vylepšujeme, preto sa môže stať, že niečo nebude fungovať dokonale. Dôležité súbory si pred úpravou skopíruj.</p>
     <p id="aboutContact" class="small"></p>
@@ -951,6 +969,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   if (!window.__PT_SHELL) return;
   var LABEL = { pdf: "PDF", doc: "W", sheet: "X", notes: "✎", start: "" };
   var APPT = window.PT_APPTITLE || "PDF Tlač";
+  var HOME_T = document.title || APPT;   // titulok stránky pre vyhľadávače, kým nie je nič otvorené
   var shell = document.createElement("div");
   shell.id = "tabShell";
   shell.innerHTML = '<div class="tabbar"><div class="tabs" id="tabs" role="tablist"></div>' +
@@ -1020,7 +1039,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   function activate(t) {
     active = t;
     tabs.forEach(function (x) { var on = x === t; x.el.classList.toggle("on", on); x.el.setAttribute("aria-selected", String(on)); x.fr.classList.toggle("on", on); });
-    document.title = t.title ? t.title + " – " + APPT : APPT;
+    document.title = t.title && t.title !== "Prázdna poznámka" ? t.title + " – " + APPT : HOME_T;
     t.el.scrollIntoView({ block: "nearest", inline: "nearest" });
     try { t.fr.focus(); } catch (e) {}
   }
@@ -1041,7 +1060,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var nPdf = tabs.filter(function (x) { return x.kind === "pdf"; }).length;
     var pa = document.getElementById("tabPrintAll"); pa.hidden = nPdf < 2;
     pa.querySelector(".lbl").textContent = "Tlačiť všetky PDF (" + nPdf + ")";
-    if (t === active) document.title = t.title ? t.title + " – " + APPT : APPT;
+    if (t === active) document.title = t.title && t.title !== "Prázdna poznámka" ? t.title + " – " + APPT : HOME_T;
   }
   // ---------- karta do samostatného okna ----------
   var pending = null;
@@ -5284,7 +5303,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var data = {
       hodnotenie: rateVal, text: $("rateText").value.trim(), email: $("rateMail").value.trim(),
       _subject: "PDF Tlač – hodnotenie " + rateVal + "/5", _template: "table", _captcha: "false",
-      verzia: "v23", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
+      verzia: "v24", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
     };
     window.ptTrack && window.ptTrack("hodnotenie-" + rateVal);
     function thanks() {
