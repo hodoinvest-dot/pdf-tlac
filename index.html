@@ -67,6 +67,7 @@ window.PT_APP = (function () {
   return /^(pdf|word|excel|notes)$/.test(b) ? b : "";
 })();
 window.PT_ROOT = "" === "../" ? "../" : "";
+if (!window.PT_APP && window.top === window && /^https?:$/.test(location.protocol) && location.pathname === "/") { try { history.replaceState(null, "", "/index.html" + location.search + location.hash); } catch (e) {} }
 window.PT_APPTITLE = { "": "PDF Tlač", pdf: "PDF · PDF Tlač", word: "Word · PDF Tlač", excel: "Excel · PDF Tlač", notes: "Poznámky · PDF Tlač" }[window.PT_APP];
 if (window.PT_APP) document.documentElement.setAttribute("data-app", window.PT_APP);
 window.__PT_SHELL = window.top === window && !/[?&]tab=/.test(location.search);

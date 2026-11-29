@@ -3,9 +3,9 @@
   "short_name": "PDF Tlač",
   "description": "Otvor PDF, Word alebo Excel, píš a vytlač. Funguje aj bez internetu.",
   "lang": "sk",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#1f5eff",
@@ -37,7 +37,7 @@
     }
   ],
   "share_target": {
-    "action": "./share",
+    "action": "./index.html?share=1",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {
@@ -113,7 +113,7 @@
   ],
   "file_handlers": [
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/pdf": [
           ".pdf"
@@ -134,7 +134,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/x-isdoc": [
           ".isdoc"
@@ -155,7 +155,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "text/xml": [
           ".xml"
@@ -176,7 +176,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
           ".docx"
@@ -197,7 +197,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
           ".xlsx",
@@ -219,7 +219,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/vnd.ms-excel": [
           ".xls"
@@ -240,7 +240,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "text/csv": [
           ".csv"
@@ -261,7 +261,7 @@
       "launch_type": "single-client"
     },
     {
-      "action": "./",
+      "action": "./index.html",
       "accept": {
         "application/vnd.oasis.opendocument.spreadsheet": [
           ".ods"

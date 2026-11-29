@@ -1,4 +1,4 @@
-const CACHE = 'pdf-tlac-v27-2';
+const CACHE = 'pdf-tlac-v27-3';
 const LIBS = 'pdf-tlac-lib-b964ed49';   // knižnice: menia sa zriedka, preto zvlášť (build.py sem dá odtlačok)
 const SHARED = 'pdf-tlac-shared';
 const APPS = ['pdf/', 'word/', 'excel/', 'poznamky/'];
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // súbor poslaný z inej apky cez Zdieľať
-  if (req.method === 'POST' && url.pathname.endsWith('/share')) {
+  if (req.method === 'POST' && (url.pathname.endsWith('/share') || url.searchParams.has('share'))) {
     e.respondWith((async () => {
       try {
         const form = await req.formData();
@@ -47,7 +47,7 @@ self.addEventListener('fetch', (e) => {
           }));
         }
       } catch (err) { /* stránka ukáže chybu */ }
-      return Response.redirect(new URL('./?shared=1', self.registration.scope).href, 303);
+      return Response.redirect(url.searchParams.has('share') ? new URL(url.pathname + '?shared=1', url).href : new URL('./?shared=1', self.registration.scope).href, 303);
     })());
     return;
   }
