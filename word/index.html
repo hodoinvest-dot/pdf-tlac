@@ -324,6 +324,7 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .brand h1 button.ver:hover { border-color: var(--accent); color: var(--fg); }
 .start-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; align-items: center; margin-top: 22px; color: var(--muted); font-size: 14px; }
 .start-foot button { background: none; border: 0; padding: 4px 2px; min-height: 0; color: var(--accent); font: 600 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.start-foot .news-dot { background: var(--danger); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-block; margin-left: 3px; vertical-align: 1px; }
 .start-foot .beta { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
 .stars { display: flex; gap: 4px; justify-content: center; }
 .stars button { background: none; border: 0; padding: 2px 4px; min-height: 0; font-size: 38px; line-height: 1; color: var(--line); cursor: pointer; transition: transform .1s; }
@@ -491,7 +492,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           <rect x="9" y="19" width="14" height="10" rx="1" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
         </svg>
         <div style="min-width:0">
-          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v26 · <b>beta</b></button></h1>
+          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v27 · <b>beta</b></button></h1>
           <div class="file-name" id="fileName">PDF, Word a Excel</div>
         </div>
       </div>
@@ -755,6 +756,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     <div class="start-foot">
       <span class="beta">Beta verzia · zadarmo</span>
       <button type="button" id="helpBtn">Návod</button>
+      <button type="button" id="newsBtn">Novinky</button>
       <button type="button" data-open="rate">Ohodnotiť apku</button>
       <button type="button" data-open="apps">Samostatné apky na plochu</button>
       <button type="button" data-open="privacy">Súkromie</button>
@@ -838,7 +840,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 
 <div class="modal-back" id="aboutBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v26 · beta</span></h3>
+    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v27 · beta</span></h3>
     <p>Bezplatná apka na otvorenie, úpravu, tlač a uloženie PDF, Word a Excel súborov. Funguje aj bez internetu.</p>
     <p>Je to <b>beta verzia</b>. Ešte ju vylepšujeme, preto sa môže stať, že niečo nebude fungovať dokonale. Dôležité súbory si pred úpravou skopíruj.</p>
     <p id="aboutContact" class="small"></p>
@@ -5187,6 +5189,14 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var home = location.protocol === "file:" || !/pdftlac\.sk$|^localhost$|^127\./.test(location.hostname) ? "https://pdftlac.sk/" : (window.PT_ROOT || "");
     document.querySelectorAll(".app-link").forEach(function (a) { a.href = home + (a.getAttribute("data-app") || "./"); });
     $("helpBtn").addEventListener("click", function () { window.open(home + "navod.html", "_blank", "noopener"); });
+    (function () {
+      var ver = ((document.getElementById("aboutBtn") || {}).textContent || "").match(/v\d+/), nb = $("newsBtn");
+      ver = ver ? ver[0] : "";
+      var seen = load("pt-news-seen");
+      if (!seen) store("pt-news-seen", ver);            // nový používateľ: nič neoznačovať
+      else if (ver && seen !== ver) nb.innerHTML = 'Novinky <span class="news-dot">nové</span>';
+      nb.addEventListener("click", function () { store("pt-news-seen", ver); nb.textContent = "Novinky"; window.open(home + "novinky.html#v" + ver.slice(1), "_blank", "noopener"); });
+    })();
     if (location.protocol === "file:") $("appsHow").innerHTML += " Na počítači s Windows ich vytvorí aj inštalácia z balíka pre Windows (Instalovat.bat).";
     if (!APP) return;
     var h1 = document.querySelector(".brand h1");
@@ -5463,7 +5473,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var data = {
       hodnotenie: rateVal, text: $("rateText").value.trim(), email: $("rateMail").value.trim(),
       _subject: "PDF Tlač – hodnotenie " + rateVal + "/5", _template: "table", _captcha: "false",
-      verzia: "v26", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
+      verzia: "v27", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
     };
     window.ptTrack && window.ptTrack("hodnotenie-" + rateVal);
     function thanks() {
