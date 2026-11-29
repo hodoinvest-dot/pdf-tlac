@@ -42,28 +42,123 @@
       "accept": {
         "application/pdf": [
           ".pdf"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/pdf-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/pdf-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "application/x-isdoc": [
           ".isdoc"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/isdoc-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/isdoc-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "text/xml": [
           ".xml"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/xml-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/xml-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "image/jpeg": [
           ".jpg",
           ".jpeg"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/foto-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/foto-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "image/png": [
           ".png"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/foto-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/foto-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "image/webp": [
           ".webp"
         ]
       },
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192",
+          "src": "../ficons/foto-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/foto-48.png",
+          "sizes": "48x48",
           "type": "image/png"
         }
       ],

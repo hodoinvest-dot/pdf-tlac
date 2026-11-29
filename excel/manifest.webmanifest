@@ -43,21 +43,80 @@
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
           ".xlsx",
           ".xlsm"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/xlsx-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/xlsx-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "application/vnd.ms-excel": [
           ".xls"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/xls-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/xls-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "text/csv": [
           ".csv"
-        ],
+        ]
+      },
+      "icons": [
+        {
+          "src": "../ficons/csv-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/csv-48.png",
+          "sizes": "48x48",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    },
+    {
+      "action": "./",
+      "accept": {
         "application/vnd.oasis.opendocument.spreadsheet": [
           ".ods"
         ]
       },
       "icons": [
         {
-          "src": "icon-192.png",
-          "sizes": "192x192",
+          "src": "../ficons/ods-256.png",
+          "sizes": "256x256",
+          "type": "image/png"
+        },
+        {
+          "src": "../ficons/ods-48.png",
+          "sizes": "48x48",
           "type": "image/png"
         }
       ],

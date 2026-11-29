@@ -1,4 +1,4 @@
-const CACHE = 'pdf-tlac-v27';
+const CACHE = 'pdf-tlac-v27-1';
 const LIBS = 'pdf-tlac-lib-b964ed49';   // knižnice: menia sa zriedka, preto zvlášť (build.py sem dá odtlačok)
 const SHARED = 'pdf-tlac-shared';
 const APPS = ['pdf/', 'word/', 'excel/', 'poznamky/'];
@@ -74,6 +74,15 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) c.put(req, res.clone());
       return res;
     }))));
+    return;
+  }
+
+  // manifest najprv z internetu: Chrome si tak skôr všimne nové ikony a typy súborov
+  if (url.pathname.endsWith('.webmanifest')) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
 
