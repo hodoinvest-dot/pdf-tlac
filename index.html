@@ -72,6 +72,10 @@ if (window.PT_APP) document.documentElement.setAttribute("data-app", window.PT_A
 window.__PT_SHELL = window.top === window && !/[?&]tab=/.test(location.search);
 window.__PT_TAB = !window.__PT_SHELL && window.parent !== window;
 if (window.__PT_SHELL) document.documentElement.classList.add("pt-shell");
+if (window.__PT_SHELL) {
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__ptBip = e; try { window.dispatchEvent(new Event("pt-bip")); } catch (x) {} });
+  window.addEventListener("appinstalled", function () { window.__ptBip = null; window.__ptInstalled = true; try { window.dispatchEvent(new Event("pt-bip")); } catch (x) {} });
+}
 </script>
 <style>
 /* Layout: lišta s akciami hore, pod ňou pracovná plocha: listy PDF, stránka Wordu alebo mriežka tabuľky */
@@ -190,6 +194,27 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 .new-card .ico { width: 44px; height: 52px; flex: none; border-radius: 6px; display: grid; place-items: center; color: #fff; font: 700 13px var(--font-display); }
 .new-card b { display: block; font: 700 17px/1.2 var(--font-display); margin-bottom: 4px; }
 .new-card span span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.inst { margin-top: 22px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 18px; padding: 20px 22px; }
+.inst h2 { font: 700 22px/1.2 var(--font-display); margin: 0 0 4px; }
+.inst > p { margin: 0 0 14px; color: var(--fg); }
+.inst-apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.inst-app { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 16px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); text-decoration: none; cursor: pointer; }
+.inst-app:hover { border-color: var(--accent); }
+.inst-app img, .inst-one img { width: 56px; height: 56px; border-radius: 14px; }
+.inst-app b { font: 700 18px/1.2 var(--font-display); }
+.inst-app > span { color: var(--muted); font-size: 14px; line-height: 1.35; }
+.inst-app .go { margin-top: 4px; background: var(--accent); color: var(--accent-fg, #fff); font: 700 15px var(--font-body); padding: 8px 16px; border-radius: 10px; }
+.inst-one { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+.inst-one > div { flex: 1 1 220px; } .inst-one b { display: block; font: 700 18px/1.2 var(--font-display); } .inst-one span { color: var(--muted); font-size: 14px; }
+.inst-one .primary { font-size: 17px; padding: 12px 26px; }
+.inst-one .primary.pulse { animation: instPulse 1.2s ease-in-out 4; }
+@keyframes instPulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); } }
+.inst-how { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-top: 12px; }
+.inst-how ol { margin: 6px 0; padding-left: 22px; } .inst-how li { margin: 4px 0; } .inst-how p { margin: 4px 0; }
+.inst-strip { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px 10px 18px; }
+.inst-strip span { flex: 1 1 260px; }
+.inst-done { color: var(--excel); font-weight: 700; }
+html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .resume { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .resume p { margin: 0; flex: 1 1 260px; }
 
@@ -466,7 +491,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           <rect x="9" y="19" width="14" height="10" rx="1" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
         </svg>
         <div style="min-width:0">
-          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v25 · <b>beta</b></button></h1>
+          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v26 · <b>beta</b></button></h1>
           <div class="file-name" id="fileName">PDF, Word a Excel</div>
         </div>
       </div>
@@ -677,6 +702,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       <button type="button" class="primary" id="resumeBtn">Pokračovať</button>
       <button type="button" id="resumeDrop">Zahodiť</button>
     </div>
+    <div class="inst-strip" id="instStrip" hidden><span>Chceš mať <b>PDF, Word, Excel alebo Poznámky</b> ako samostatnú ikonu na ploche?</span><button type="button" class="primary" id="instShow">Ukáž mi ako</button></div>
     <div class="drop" id="drop">
       <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
         <path d="M16 6h22l12 12v38a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="var(--surface)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
@@ -709,6 +735,22 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
         <span class="ico" style="background:#e09a00"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z M9 8h6M9 12h6M9 16h4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
         <span><b>Poznámkový blok</b><span>Rýchle poznámky a zoznamy. Ukladajú sa samé, aj bez internetu.</span></span>
       </button>
+    </div>
+    <div class="inst" id="instBox" hidden>
+      <h2 id="instTitle">Daj si apku na plochu</h2>
+      <p id="instText"></p>
+      <div class="inst-apps" id="instApps">
+        <a class="inst-app" data-inst="pdf"><img alt="" data-icon="pdf/"><b>PDF</b><span>Tlač, podpis a úprava PDF</span><span class="go">Inštalovať</span></a>
+        <a class="inst-app" data-inst="word"><img alt="" data-icon="word/"><b>Word</b><span>Písanie a tlač dokumentov</span><span class="go">Inštalovať</span></a>
+        <a class="inst-app" data-inst="excel"><img alt="" data-icon="excel/"><b>Excel</b><span>Tabuľky so súčtami</span><span class="go">Inštalovať</span></a>
+        <a class="inst-app" data-inst="notes"><img alt="" data-icon="poznamky/"><b>Poznámky</b><span>Poznámkový blok</span><span class="go">Inštalovať</span></a>
+      </div>
+      <div class="inst-one" id="instOne">
+        <img alt="" id="instIcon">
+        <div><b id="instName">PDF Tlač</b><span id="instSub">Vlastná ikona na ploche, funguje aj bez internetu.</span></div>
+        <button type="button" class="primary" id="instBtn">Inštalovať</button>
+      </div>
+      <div class="inst-how" id="instHow" hidden></div>
     </div>
     <div class="start-foot">
       <span class="beta">Beta verzia · zadarmo</span>
@@ -796,7 +838,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 
 <div class="modal-back" id="aboutBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v25 · beta</span></h3>
+    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v26 · beta</span></h3>
     <p>Bezplatná apka na otvorenie, úpravu, tlač a uloženie PDF, Word a Excel súborov. Funguje aj bez internetu.</p>
     <p>Je to <b>beta verzia</b>. Ešte ju vylepšujeme, preto sa môže stať, že niečo nebude fungovať dokonale. Dôležité súbory si pred úpravou skopíruj.</p>
     <p id="aboutContact" class="small"></p>
@@ -1159,7 +1201,16 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     if (t && m && m.pt === "exported" && pending && pending.t === t) { pending.msg = m.msg || null; trySend(); return; }
     if (t && m && m.pt === "exported" && t.exportCb) { t.exportCb(m.msg || null); return; }
     if (!t || !m || typeof m !== "object" || !m.pt) return;
-    if (m.pt === "ready") { t.ready = true; flush(t); }
+    if (m.pt === "ready") { t.ready = true; flush(t); sendInst(t); }
+    else if (m.pt === "install") {
+      var ev = window.__ptBip;
+      if (!ev) { sendInst(t, "none"); return; }
+      window.__ptBip = null;
+      Promise.resolve().then(function () { return ev.prompt(); }).then(function () { return ev.userChoice; }).then(function (c) {
+        if (c && c.outcome === "accepted") window.__ptInstalled = true;
+        tabs.forEach(function (x) { sendInst(x, c && c.outcome === "accepted" ? "" : "dismissed"); });
+      }).catch(function () { sendInst(t, "none"); });
+    }
     else if (m.pt === "state") { t.title = m.title || ""; t.kind = m.kind || "start"; t.dirty = !!m.dirty; render(t); }
     else if (m.pt === "openNew") { (m.files || []).forEach(function (f) { var nt = newTab({ pt: "open", file: f }); flush(nt); }); }
     else if (m.pt === "newDoc") { newTab({ pt: "new", what: m.what }); }
@@ -1192,6 +1243,13 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   window.addEventListener("beforeunload", function (e) {
     if (tabs.some(function (t) { return t.dirty; })) { e.preventDefault(); e.returnValue = ""; }
   });
+  function isStandalone() {
+    try { return ["standalone", "window-controls-overlay", "minimal-ui", "fullscreen"].some(function (d) { return matchMedia("(display-mode: " + d + ")").matches; }) || navigator.standalone === true; } catch (e) { return false; }
+  }
+  function sendInst(t, why) {
+    try { t.fr.contentWindow.postMessage({ pt: "installState", can: !!window.__ptBip, standalone: isStandalone(), installed: !!window.__ptInstalled, why: why || "" }, "*"); } catch (e) {}
+  }
+  window.addEventListener("pt-bip", function () { tabs.forEach(function (x) { if (x.ready) sendInst(x); }); });
   var secure = location.protocol === "https:" || location.hostname === "localhost";
   if (secure && "serviceWorker" in navigator) {
     var hadSw = !!navigator.serviceWorker.controller, reloaded = false;
@@ -5149,6 +5207,93 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     if (acc) $("file").setAttribute("accept", acc);
   })();
 
+  /* ---------- inštalácia na plochu (viditeľne na úvodnej obrazovke) ---------- */
+  (function () {
+    var box = $("instBox"); if (!box) return;
+    var web = /^https?:$/.test(location.protocol) && (/pdftlac\.sk$|^localhost$|^127\./.test(location.hostname));
+    var site = web ? new URL(window.PT_ROOT || "./", location.href).href : "https://pdftlac.sk/";
+    var FOLDER = { "": "", pdf: "pdf/", word: "word/", excel: "excel/", notes: "poznamky/" };
+    var NAME = { "": "PDF Tlač", pdf: "PDF", word: "Word", excel: "Excel", notes: "Poznámky" };
+    var st = { can: false, standalone: false, installed: false, known: false };
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(ua), firefox = /Firefox\//.test(ua), edge = /Edg\//.test(ua);
+    var safariMac = !ios && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
+    box.querySelectorAll("img[data-icon]").forEach(function (im) { im.src = site + im.getAttribute("data-icon") + "icon-192.png"; });
+    $("instIcon").src = site + FOLDER[APP] + "icon-192.png";
+    box.querySelectorAll("img").forEach(function (im) { im.addEventListener("error", function () { im.style.visibility = "hidden"; }); });
+    function addr(app) { return site.replace(/^https?:\/\//, "").replace(/\/$/, "") + "/" + FOLDER[app]; }
+    function how(app, why) {
+      var a = "<b>" + addr(app) + "</b>", h;
+      if (st.standalone) h = "<p>Toto okno je už nainštalovaná apka. Ďalšiu apku si nainštaluješ z prehliadača:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
+      else if (ios) h = "<ol><li>Dole na obrazovke ťukni na <b>Zdieľať</b> (štvorček so šípkou hore).</li><li>Posuň sa nižšie a ťukni na <b>Pridať na plochu</b>.</li><li>Vpravo hore ťukni na <b>Pridať</b>. Hotovo, ikona je na ploche.</li></ol>";
+      else if (android) h = "<ol><li>Vpravo hore ťukni na <b>⋮</b> (tri bodky).</li><li>Ťukni na <b>Pridať na plochu</b> alebo <b>Inštalovať aplikáciu</b>.</li><li>Potvrď <b>Inštalovať</b>. Hotovo, ikona je na ploche.</li></ol>";
+      else if (firefox) h = "<p>Prehliadač Firefox nevie dať apku na plochu. Urob to takto:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
+      else if (safariMac) h = "<ol><li>Hore v menu klikni na <b>Súbor</b>.</li><li>Klikni na <b>Pridať do Docku</b>.</li><li>Potvrď <b>Pridať</b>.</li></ol>";
+      else h = (why === "dismissed" ? "<p>Inštalácia bola zrušená. Skús to ešte raz takto:</p>" : "") +
+        "<ol><li>Pozri sa hore do riadku s adresou, úplne vpravo. Klikni na malú ikonku <b>Inštalovať</b> (obrazovka so šípkou).</li>" +
+        "<li>Ak ju nevidíš: klikni vpravo hore na <b>" + (edge ? "⋯" : "⋮") + "</b> a hľadaj slovo <b>Inštalovať</b>" + (edge ? " (v časti <b>Aplikácie</b>)" : " (v časti <b>Prenášať, uložiť a zdieľať</b>)") + ".</li>" +
+        "<li>Potvrď <b>Inštalovať</b>. Ikona sa objaví na ploche.</li></ol><p>Vidíš tam namiesto toho <b>Otvoriť v aplikácii</b>? Tak už apku máš, nájdeš ju na ploche alebo v menu Štart.</p>";
+      return h;
+    }
+    function showHow(app, why) {
+      var el = $("instHow");
+      el.innerHTML = (app !== APP || st.standalone ? "<p><b>Ako dať na plochu apku " + NAME[app] + ":</b></p>" : "") + how(app, why);
+      el.hidden = false;
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    function render() {
+      var sa = st.standalone;
+      if (APP) {
+        box.hidden = sa;
+        $("instApps").hidden = true;
+        $("instTitle").textContent = "Daj si apku " + NAME[APP] + " na plochu";
+        $("instText").textContent = "Bude mať vlastnú ikonu. Otvoríš ju jedným kliknutím ako bežný program. Funguje aj bez internetu.";
+      } else {
+        box.hidden = false;
+        $("instApps").hidden = false;
+        $("instTitle").textContent = "Daj si na plochu len to, čo potrebuješ";
+        $("instText").textContent = sa ? "Každá časť môže mať na ploche vlastnú ikonu. Klikni na apku a ukážem ti, ako na to." :
+          "Každá apka má na ploche vlastnú ikonu. Klikni na tú, ktorú chceš. Otvorí sa nové okno a v ňom klikni na modré tlačidlo Inštalovať.";
+      }
+      $("instOne").hidden = sa;
+      $("instName").textContent = APP ? NAME[APP] : "Celá apka PDF Tlač (všetko v jednom)";
+      var done = st.installed;
+      $("instSub").innerHTML = done ? '<span class="inst-done">Hotovo! Ikonu nájdeš na ploche a v menu Štart.</span>' : "Vlastná ikona na ploche, funguje aj bez internetu.";
+      $("instBtn").textContent = done ? "Nainštalované ✓" : "Inštalovať";
+      $("instBtn").disabled = done;
+    }
+    $("instBtn").addEventListener("click", function () {
+      $("instBtn").classList.remove("pulse");
+      if (!web) { window.open(site + FOLDER[APP] + "?install=1", "_blank", "noopener"); return; }
+      if (st.can && inTab) { parent.postMessage({ pt: "install" }, "*"); return; }
+      showHow(APP);
+    });
+    box.querySelectorAll("[data-inst]").forEach(function (a) {
+      var app = a.getAttribute("data-inst");
+      a.href = site + FOLDER[app] + "?install=1"; a.target = "_blank"; a.rel = "noopener";
+      a.addEventListener("click", function (e) { if (st.standalone) { e.preventDefault(); showHow(app); } });
+    });
+    window.addEventListener("message", function (e) {
+      var m = e.data;
+      if (e.source !== parent || !m || m.pt !== "installState") return;
+      st.can = !!m.can; st.standalone = !!m.standalone; st.installed = !!m.installed; st.known = true;
+      render();
+      if (st.installed) $("instHow").hidden = true;
+      else if (m.why) showHow(APP, m.why);
+    });
+    if (APP) $("start").insertBefore(box, $("drop"));
+    else {
+      $("instStrip").hidden = false;
+      $("instShow").addEventListener("click", function () { box.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    }
+    render();
+    if (APP && /[?&]install=1/.test(location.search)) {
+      $("instBtn").classList.add("pulse");
+      setTimeout(function () { box.scrollIntoView({ block: "center", behavior: "smooth" }); }, 300);
+    }
+  })();
+
   /* ---------- tlač ---------- */
   var printing = false;
   function prepareDocPrint() {
@@ -5318,7 +5463,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var data = {
       hodnotenie: rateVal, text: $("rateText").value.trim(), email: $("rateMail").value.trim(),
       _subject: "PDF Tlač – hodnotenie " + rateVal + "/5", _template: "table", _captcha: "false",
-      verzia: "v25", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
+      verzia: "v26", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
     };
     window.ptTrack && window.ptTrack("hodnotenie-" + rateVal);
     function thanks() {
