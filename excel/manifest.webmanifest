@@ -3,7 +3,7 @@
   "short_name": "Excel",
   "description": "Tabuľky Excel (.xlsx) so súčtami a tlačou. Funguje aj bez internetu.",
   "lang": "sk",
-  "id": "./",
+  "id": "/excel/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,7 +3,7 @@
   "short_name": "PDF",
   "description": "Otvor, uprav, podpíš a vytlač PDF. Funguje aj bez internetu.",
   "lang": "sk",
-  "id": "./",
+  "id": "/pdf/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

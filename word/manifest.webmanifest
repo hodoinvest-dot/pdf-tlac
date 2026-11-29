@@ -3,7 +3,7 @@
   "short_name": "Word",
   "description": "Píš a tlač dokumenty Word (.docx). Funguje aj bez internetu.",
   "lang": "sk",
-  "id": "./",
+  "id": "/word/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
