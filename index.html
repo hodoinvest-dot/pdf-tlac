@@ -1406,7 +1406,25 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   /* ---------- otváranie ---------- */
   var fileInput = $("file");
   function pick() { fileInput.value = ""; fileInput.click(); }
-  $("openBtn").addEventListener("click", pick);
+  $("openBtn").addEventListener("click", function () { if (mode === "notes") { ntInput.value = ""; ntInput.click(); } else pick(); });
+  // Poznámky: Otvoriť = poznámka zo súboru .txt
+  var ntInput = document.createElement("input"); ntInput.type = "file"; ntInput.accept = ".txt,text/plain"; ntInput.multiple = true; ntInput.hidden = true; document.body.appendChild(ntInput);
+  ntInput.addEventListener("change", function () {
+    var fs = Array.prototype.slice.call(ntInput.files || []);
+    if (!fs.length) return;
+    flushNote(); dropIfEmpty(curNote);
+    Promise.all(fs.map(function (f) { return f.text().then(function (t) { return { f: f, t: t }; }); })).then(function (r) {
+      var last = null;
+      r.forEach(function (x, i) {
+        var name = x.f.name.replace(/\.txt$/i, ""), body = x.t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+        var first = (body.split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0]) || "";
+        var n = { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), text: first === name ? body : name + "\n" + body, t: Date.now() + i };
+        notes.unshift(n); last = n;
+      });
+      writeNotes(); $("nbSearch").value = ""; curNote = null; selectNote(last, true);
+      status(r.length === 1 ? "Poznámka „" + noteTitle(last) + "“ je otvorená a uložená v zozname." : "Otvorila som " + r.length + " poznámky.", false, 5000);
+    }).catch(function () { status("Súbor sa nepodarilo otvoriť.", true, 5000); });
+  });
   $("openBtn2").addEventListener("click", pick);
   var batchPick = false;
   fileInput.addEventListener("change", function () {
@@ -5209,7 +5227,6 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var menuKeep = { word: "doc", excel: "sheet" }[APP];
     document.querySelectorAll("#newMenu [data-new]").forEach(function (b) { b.hidden = b.getAttribute("data-new") !== menuKeep; });
     if (APP === "pdf" || APP === "notes") $("newBtn").hidden = true;
-    if (APP === "notes") $("openBtn").hidden = true;
     var drop = { pdf: "Pretiahni sem PDF", word: "Pretiahni sem Word dokument", excel: "Pretiahni sem Excel tabuľku" }[APP];
     if (drop && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) $("dropTitle").textContent = drop;
     var acc = { pdf: ".pdf,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/jpeg,image/png,image/webp,.xml,.isdoc,text/xml,application/xml",
