@@ -1222,6 +1222,9 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     else if (m.pt === "state") { t.title = m.title || ""; t.kind = m.kind || "start"; t.dirty = !!m.dirty; render(t); }
     else if (m.pt === "openNew") { (m.files || []).forEach(function (f) { var nt = newTab({ pt: "open", file: f }); flush(nt); }); }
     else if (m.pt === "newDoc") { newTab({ pt: "new", what: m.what }); }
+    else if (m.pt === "closeMe") {   // karta hromadnej tlače sa po tlači sama zavrie
+      if (tabs.indexOf(t) >= 0) { var bk = t.back && tabs.indexOf(t.back) >= 0 ? t.back : null; t.dirty = false; closeTab(t); if (bk) activate(bk); }
+    }
     else if (m.pt === "imagesNew" && m.files && m.files.length) { newTab({ pt: "images", files: m.files }); }
     else if (m.pt === "pdfBytes" && collect && collect.wait[t.id]) {
       delete collect.wait[t.id];
@@ -1236,7 +1239,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     if (!collect) return;
     var c = collect; collect = null; clearTimeout(c.timer);
     var files = c.order.map(function (id) { return c.got[id]; }).filter(Boolean);
-    if (files.length) newTab({ pt: "batch", files: files, print: true });
+    if (files.length) { var back = active, bt = newTab({ pt: "batch", files: files, print: true, closeAfter: true }); bt.back = back; }
   }
   document.getElementById("tabPrintAll").addEventListener("click", function () {
     if (collect) return;
@@ -1639,6 +1642,8 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
 
   // hromadná tlač: viac PDF za sebou v jednom náhľade, potom rovno tlač
+  var batchClose = false;
+  window.addEventListener("afterprint", function () { if (batchClose && inTab) { batchClose = false; setTimeout(function () { parent.postMessage({ pt: "closeMe" }, "*"); }, 300); } });
   function openPdfBatch(list, autoPrint) {
     var all = Array.prototype.slice.call(list || []);
     var files = all.filter(function (f) { return kindOf(f) === "pdf"; });
@@ -5430,7 +5435,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           else reply({ pt: "none" });
         } catch (err) { console.error(err); reply(null); }
       }
-      else if (m.pt === "batch" && m.files) { openPdfBatch(m.files, m.print); }
+      else if (m.pt === "batch" && m.files) { if (m.closeAfter) batchClose = true; openPdfBatch(m.files, m.print); }
       else if (m.pt === "images" && m.files) { openImages(m.files); }
       else if (m.pt === "getPdf") {
         if (mode !== "pdf" || !pages.length) { parent.postMessage({ pt: "pdfBytes", bytes: null }, "*"); return; }
