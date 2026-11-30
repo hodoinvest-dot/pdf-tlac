@@ -1049,7 +1049,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       '<button class="pop" type="button" title="Otvoriť v samostatnom okne (alebo kartu potiahni myšou dole či mimo okna)" aria-label="Otvoriť v samostatnom okne"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '<button class="x" type="button" title="Zavrieť kartu" aria-label="Zavrieť kartu">×</button>';
     el.draggable = true;
-    var t = { id: id, fr: fr, el: el, ready: false, queue: queue ? [queue] : [], title: "", kind: "start", dirty: false };
+    var t = { id: id, fr: fr, el: el, ready: false, queue: queue ? [queue] : [], title: "", kind: "start", dirty: false, batch: !!(queue && queue.pt === "batch") };
     el.addEventListener("click", function (e) { if (e.target.closest(".x")) return; activate(t); });
     el.addEventListener("auxclick", function (e) { if (e.button === 1) closeTab(t); });
     el.querySelector(".x").addEventListener("click", function (e) { e.stopPropagation(); closeTab(t); });
@@ -1093,6 +1093,14 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     tabs.splice(i, 1); t.el.remove(); t.fr.remove();
     if (!tabs.length) { newTab(); return; }
     if (active === t) activate(tabs[Math.min(i, tabs.length - 1)]);
+    updatePrintAll();
+  }
+  // počet na „Tlačiť všetky PDF“ = otvorené PDF karty (bez karty s už spojenou hromadnou tlačou)
+  function printAllTabs() { return tabs.filter(function (x) { return x.kind === "pdf" && !x.batch; }); }
+  function updatePrintAll() {
+    var nPdf = printAllTabs().length;
+    var pa = document.getElementById("tabPrintAll"); pa.hidden = nPdf < 2;
+    pa.querySelector(".lbl").textContent = "Tlačiť všetky PDF (" + nPdf + ")";
   }
   function render(t) {
     var ic = t.el.querySelector(".ic");
@@ -1101,9 +1109,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     t.el.querySelector(".nm").textContent = (t.title || "Nová karta").split(" · ")[0];
     t.el.title = t.title || "Nová karta";
     t.el.querySelector(".dot").hidden = !t.dirty;
-    var nPdf = tabs.filter(function (x) { return x.kind === "pdf"; }).length;
-    var pa = document.getElementById("tabPrintAll"); pa.hidden = nPdf < 2;
-    pa.querySelector(".lbl").textContent = "Tlačiť všetky PDF (" + nPdf + ")";
+    updatePrintAll();
     if (t === active) document.title = t.title && t.title !== "Prázdna poznámka" ? t.title + " – " + APPT : HOME_T;
   }
   // ---------- karta do samostatného okna ----------
@@ -1234,7 +1240,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
   document.getElementById("tabPrintAll").addEventListener("click", function () {
     if (collect) return;
-    var pdfTabs = tabs.filter(function (x) { return x.kind === "pdf" && x.ready; });
+    var pdfTabs = printAllTabs().filter(function (x) { return x.ready; });
     if (!pdfTabs.length) return;
     collect = { wait: {}, got: {}, order: pdfTabs.map(function (x) { return x.id; }) };
     pdfTabs.forEach(function (x) { collect.wait[x.id] = 1; x.fr.contentWindow.postMessage({ pt: "getPdf" }, "*"); });
