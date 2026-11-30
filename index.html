@@ -5498,7 +5498,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   });
 
   setMode("start");
-  if (APP === "notes") openNotes();
+  if (APP === "notes") { openNotes(); if (window.__PT_TAB && !/[?&]first=1/.test(location.search)) newNote(); }  // nová karta (+) = nová prázdna poznámka
   if (inTab) parent.postMessage({ pt: "ready" }, "*");
 })();
 </script>
