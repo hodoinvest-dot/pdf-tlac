@@ -2183,16 +2183,40 @@ button.filebtn { font-weight: 700; }
           sp.style.top = (tx[5] - asc * Math.cos(ang)).toFixed(2) + "px";
           sp.style.fontSize = fh.toFixed(2) + "px";
           if (!it.str.trim()) { sp.style.fontSize = "1px"; layer.appendChild(sp); if (it.hasEOL) layer.appendChild(document.createElement("br")); return; }   // medzera: len do kopírovaného textu, nie veľký modrý fľak
-          fit.push({ sp: sp, ang: ang, want: (it.width || 0) * vp.scale });
-          layer.appendChild(sp);
+          var want = (it.width || 0) * vp.scale, LEAD = /([.·…_ \u00a0]{4,})/;
+          if (!ang && LEAD.test(it.str) && it.str.replace(LEAD, "").trim()) {
+            // bodky alebo medzery v jednom kuse s číslom („.......832-430-7467“): text necháme v prirodzenej šírke a bodky dorovnajú zvyšok,
+            // inak by sa číslo pod myšou posunulo voči viditeľnému
+            var parts = it.str.split(LEAD).filter(function (x) { return x !== ""; }), segs = [];
+            parts.forEach(function (pt) {
+              var q = sp.cloneNode(false); q.textContent = pt; layer.appendChild(q);
+              segs.push({ sp: q, lead: /^[.·…_ \u00a0]{4,}$/.test(pt) });
+            });
+            fit.push({ segs: segs, ang: 0, want: want, x0: tx[4] });
+          } else {
+            fit.push({ sp: sp, ang: ang, want: want });
+            layer.appendChild(sp);
+          }
         }
         if (it.hasEOL) layer.appendChild(document.createElement("br"));
       });
       var svg = wrap.querySelector("svg.ov");
       wrap.insertBefore(layer, svg);
       // šírku každého kúsku zmeriame priamo na stránke (rovnaké písmo ako sa zobrazí) a natiahneme ho presne na text v PDF
-      var ws = fit.map(function (f) { return f.sp.getBoundingClientRect().width; });
+      var ws = fit.map(function (f) { return f.segs ? f.segs.map(function (g) { return g.sp.getBoundingClientRect().width; }) : f.sp.getBoundingClientRect().width; });
       fit.forEach(function (f, k) {
+        if (f.segs) {
+          var w = ws[k], T = 0, D = 0;
+          f.segs.forEach(function (g, j) { if (g.lead) D += w[j]; else T += w[j]; });
+          var tScale = f.want >= T || !D ? 1 : f.want / (T + D), dScale = D ? Math.max(0, f.want - T * tScale) / D : 1, x = f.x0;
+          f.segs.forEach(function (g, j) {
+            var sc = g.lead ? dScale : tScale;
+            g.sp.style.left = x.toFixed(2) + "px";
+            if (w[j] > 0) g.sp.style.transform = "scaleX(" + sc.toFixed(5) + ")";
+            x += w[j] * sc;
+          });
+          return;
+        }
         var tf = "";
         if (f.ang) tf += "rotate(" + f.ang + "rad) ";
         if (ws[k] > 0 && f.want > 0) tf += "scaleX(" + (f.want / ws[k]).toFixed(5) + ")";
@@ -2200,6 +2224,19 @@ button.filebtn { font-weight: 700; }
       });
     }).catch(function () {});
   }
+  // dvojklik označí celé číslo aj s pomlčkami a lomkami (832-430-7467, 21/2026, SK12 3456…), nie len kúsok medzi pomlčkami
+  editPane.addEventListener("dblclick", function (ev) {
+    if (!ev.target.closest(".tlayer")) return;
+    var sel = window.getSelection(); if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0), n = r.startContainer;
+    if (n !== r.endContainer || n.nodeType !== 3) return;
+    var t = n.data, a = r.startOffset, z = r.endOffset, OK = /[\p{L}\p{N}\-\/,.:+@_]/u;
+    while (a > 0 && OK.test(t[a - 1])) a--;
+    while (z < t.length && OK.test(t[z])) z++;
+    while (z > a && /[.,:;]/.test(t[z - 1])) z--;
+    while (a < z && /[.,:;\-]/.test(t[a])) a++;
+    if (z > a) sel.setBaseAndExtent(n, a, n, z);
+  });
   // ťahanie myšou cez prázdne miesto: výber ostane tam, kde je (ako v pdf.js – neviditeľná vrstva hneď za koncom výberu)
   var tlEoc = document.createElement("div"); tlEoc.className = "eoc";
   var tlDown = false, tlPrev = null;
