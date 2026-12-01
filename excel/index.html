@@ -561,6 +561,14 @@ button.filebtn { font-weight: 700; }
 .r-open .dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .r-del { border: 0; background: transparent; min-height: 36px; padding: 6px 12px; color: var(--muted); font-size: 18px; }
 .r-del:hover:not(:disabled) { color: var(--danger); }
+.r-bar { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.r-b { border: 0; background: transparent; min-height: 34px; padding: 6px 10px; font-size: 13.5px; color: var(--accent); }
+.r-b.r-clear, .r-b.r-delsel { color: var(--danger); }
+.r-b:hover:not(:disabled) { background: var(--accent-soft); }
+.r-b:disabled { color: var(--muted); }
+.r-cb { width: 18px; height: 18px; margin: 0 2px 0 0; flex: none; pointer-events: none; accent-color: var(--accent); }
+.rlist.picking .r-del { visibility: hidden; }
+.r-row.picked { background: var(--accent-soft); }
 .recent-start { max-width: 1200px; margin: 22px auto 0; }
 .recent-start h3 { font: 700 17px/1.2 var(--font-display); margin: 0 0 8px; }
 .recent-start .rlist { max-width: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -5566,17 +5574,19 @@ button.filebtn { font-weight: 700; }
   }
   function rAll() { return rTx(function (st) { return st.getAll(); }).then(function (l) { return l || []; }); }
   function rDel(id) { return rTx(function (st) { st.delete(id); }); }
+  var rChain = Promise.resolve();
   function addRecent(h, k) {
     if (!h || !h.name || !h.getFile) return;
-    rAll().then(function (list) {
-      return Promise.all(list.map(function (x) { return x.h && x.h.isSameEntry ? x.h.isSameEntry(h).catch(function () { return false; }) : false; })).then(function (same) {
+    // po jednom (inak dve súčasné otvorenia toho istého súboru urobia v zozname dva riadky); rovnaký názov = ten istý riadok
+    rChain = rChain.then(function () { return rAll(); }).then(function (list) {
+      return Promise.all(list.map(function (x) { return x.name === h.name && x.kind === k ? true : x.h && x.h.isSameEntry ? x.h.isSameEntry(h).catch(function () { return false; }) : false; })).then(function (same) {
         var dup = list.filter(function (x, i) { return same[i]; }), rest = list.filter(function (x, i) { return !same[i]; });
         var id = dup.length ? dup[0].id : Date.now() + "-" + Math.random().toString(36).slice(2, 8);
         rest.sort(function (a, b) { return b.t - a.t; });
         var drop = dup.slice(1).concat(rest.slice(24));
         return rTx(function (st) { drop.forEach(function (x) { st.delete(x.id); }); st.put({ id: id, h: h, name: h.name, kind: k, t: Date.now() }); });
       });
-    }).then(renderRecents);
+    }).then(renderRecents, function () {});
   }
   function kindIco(k, n) {
     var e = (n || "").toLowerCase().split(".").pop();
@@ -5593,20 +5603,62 @@ button.filebtn { font-weight: 700; }
     if (d.toDateString() === y.toDateString()) return "včera " + hm;
     return d.toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" });
   }
+  var rSelMode = false, rPick = {};
   function renderRecents() {
     return rAll().then(function (list) {
-      recents = list.filter(function (x) { return x.h && (!APP || RK[x.kind] === APP); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
+      list.sort(function (a, b) { return b.t - a.t; });
+      var seen = {}, dups = [];
+      list = list.filter(function (x) { var key = x.kind + "|" + x.name; if (seen[key]) { dups.push(x.id); return false; } seen[key] = 1; return true; });
+      if (dups.length) rTx(function (st) { dups.forEach(function (id) { st.delete(id); }); });
+      recents = list.filter(function (x) { return x.h && (!APP || RK[x.kind] === APP); }).slice(0, 20);
+      Object.keys(rPick).forEach(function (id) { if (!recents.some(function (x) { return x.id === id; })) delete rPick[id]; });
+      if (!recents.length) rSelMode = false;
       document.querySelectorAll(".rlist").forEach(function (box) {
         var max = box.closest("#recentStart") ? 8 : 20;
         box.innerHTML = "";
+        box.classList.toggle("picking", rSelMode);
+        // lišta: Vybrať viac / Vymazať vybrané / Vymazať všetky
+        var nPick = Object.keys(rPick).length, bar = document.createElement("div");
+        bar.className = "r-bar";
+        bar.innerHTML = rSelMode
+          ? '<button type="button" class="r-b r-done">Hotovo</button><button type="button" class="r-b r-delsel"></button><button type="button" class="r-b r-allpick"></button>'
+          : '<button type="button" class="r-b r-sel">Vybrať viac</button><button type="button" class="r-b r-clear">Vymazať celý zoznam</button>';
+        if (rSelMode) {
+          var ds = bar.querySelector(".r-delsel"); ds.textContent = "Vymazať vybrané (" + nPick + ")"; ds.disabled = !nPick;
+          bar.querySelector(".r-allpick").textContent = nPick === Math.min(max, recents.length) ? "Zrušiť výber" : "Vybrať všetky";
+          bar.querySelector(".r-done").addEventListener("click", function () { rSelMode = false; rPick = {}; renderRecents(); });
+          ds.addEventListener("click", function () { var ids = Object.keys(rPick); rPick = {}; rSelMode = false; rTx(function (st) { ids.forEach(function (id) { st.delete(id); }); }).then(renderRecents); status(ids.length === 1 ? "1 súbor som odstránila zo zoznamu. V počítači ostal." : ids.length + " súbory som odstránila zo zoznamu. V počítači ostali.", false, 5000); });
+          bar.querySelector(".r-allpick").addEventListener("click", function () {
+            if (Object.keys(rPick).length === Math.min(max, recents.length)) rPick = {};
+            else recents.slice(0, max).forEach(function (x) { rPick[x.id] = 1; });
+            renderRecents();
+          });
+        } else {
+          bar.querySelector(".r-sel").addEventListener("click", function () { rSelMode = true; rPick = {}; renderRecents(); });
+          bar.querySelector(".r-clear").addEventListener("click", function () {
+            if (!window.confirm("Vymazať celý zoznam nedávnych súborov? Samotné súbory v počítači ostanú.")) return;
+            var ids = recents.map(function (x) { return x.id; });
+            rTx(function (st) { ids.forEach(function (id) { st.delete(id); }); }).then(renderRecents);
+          });
+        }
+        box.appendChild(bar);
         recents.slice(0, max).forEach(function (x) {
           var row = document.createElement("div"), ic = kindIco(x.kind, x.name);
-          row.className = "r-row";
+          row.className = "r-row" + (rPick[x.id] ? " picked" : "");
           row.innerHTML = '<button type="button" class="r-open"><span class="ico"></span><span class="nm"></span><span class="dt"></span></button><button type="button" class="r-del" title="Odstrániť zo zoznamu (súbor ostane v počítači)" aria-label="Odstrániť zo zoznamu">×</button>';
           var ico = row.querySelector(".ico"); ico.textContent = ic[0]; ico.style.background = ic[1];
           row.querySelector(".nm").textContent = x.name; row.querySelector(".r-open").title = "Otvoriť " + x.name;
           row.querySelector(".dt").textContent = whenTxt(x.t);
-          row.querySelector(".r-open").addEventListener("click", function () { openRecent(x); });
+          if (rSelMode) {
+            var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "r-cb"; cb.checked = !!rPick[x.id];
+            cb.setAttribute("aria-label", "Vybrať " + x.name); cb.tabIndex = -1;
+            row.querySelector(".r-open").insertBefore(cb, row.querySelector(".ico"));
+            row.querySelector(".r-open").title = "Vybrať " + x.name;
+          }
+          row.querySelector(".r-open").addEventListener("click", function () {
+            if (rSelMode) { if (rPick[x.id]) delete rPick[x.id]; else rPick[x.id] = 1; renderRecents(); return; }
+            openRecent(x);
+          });
           row.querySelector(".r-del").addEventListener("click", function () { rDel(x.id).then(renderRecents); });
           box.appendChild(row);
         });
