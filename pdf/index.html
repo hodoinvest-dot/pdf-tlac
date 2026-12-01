@@ -2132,7 +2132,7 @@ button.filebtn { font-weight: 700; }
     pages.forEach(function (e, i) {
       var s = pageScale(e), vp = viewportFor(e, s);
       var wrap = document.createElement("div");
-      wrap.className = "epage"; wrap.dataset.i = i;
+      wrap.className = "epage"; wrap.dataset.i = i; wrap.dataset.s = s;
       wrap.style.width = Math.floor(vp.width) + "px"; wrap.style.height = Math.floor(vp.height) + "px";
       var c = document.createElement("canvas");
       c.style.width = "100%"; c.style.height = "100%";
@@ -2152,7 +2152,7 @@ button.filebtn { font-weight: 700; }
   }
   function renderEditPage(i) {
     var e = pages[i]; if (!e) return;
-    var s = pageScale(e), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w0 = editPane.querySelector('.epage[data-i="' + i + '"]'), s = w0 && w0.dataset.s ? +w0.dataset.s : pageScale(e), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var key = e.id + "_" + e.rot + "_" + s;
     if (renderedScale[i] === key) return;
     renderedScale[i] = key;
@@ -2180,6 +2180,7 @@ button.filebtn { font-weight: 700; }
           sp.style.left = (tx[4] + asc * Math.sin(ang)).toFixed(2) + "px";
           sp.style.top = (tx[5] - asc * Math.cos(ang)).toFixed(2) + "px";
           sp.style.fontSize = fh.toFixed(2) + "px";
+          if (!it.str.trim()) { sp.style.fontSize = "1px"; layer.appendChild(sp); if (it.hasEOL) layer.appendChild(document.createElement("br")); return; }   // medzera: len do kopírovaného textu, nie veľký modrý fľak
           tlCtx.font = fh + "px sans-serif";
           var mw = tlCtx.measureText(it.str).width, want = (it.width || 0) * vp.scale, tf = "";
           if (ang) tf += "rotate(" + ang + "rad) ";
@@ -2222,7 +2223,8 @@ button.filebtn { font-weight: 700; }
   });
 
   // ----- geometria -----
-  function vpOf(i) { return viewportFor(pages[i], pageScale(pages[i])); }
+  // mierka, s ktorou bola strana naozaj postavená (pri „Na šírku“ sa šírka okna môže medzitým zmeniť, napr. objaví sa posuvník)
+  function vpOf(i) { var w = editPane.querySelector('.epage[data-i="' + i + '"]'); return viewportFor(pages[i], w && w.dataset.s ? +w.dataset.s : pageScale(pages[i])); }
   function toPdf(vp, x, y) { var p = vp.convertToPdfPoint(x, y); return { x: p[0], y: p[1] }; }
   function toScr(vp, P) { var p = vp.convertToViewportPoint(P.x, P.y); return { x: p[0], y: p[1] }; }
   // jednotkové vektory: obrazovka vpravo (u) a dole (v) v súradniciach PDF
