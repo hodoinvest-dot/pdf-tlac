@@ -2164,7 +2164,6 @@ button.filebtn { font-weight: 700; }
     renderEntry(e, s * dpr, c).then(function () { buildTextLayer(i); }).catch(function (err) { console.error(err); });
   }
   // neviditeľný text nad stranou: myšou ho označíš a Ctrl+C skopíruješ (čísla, sumy, IBAN…)
-  var tlCtx = null;
   function mxMul(m, n) { return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; }
   function buildTextLayer(i) {
     var e = pages[i]; if (!e || e.d < 0 || !docs[e.d]) return;
@@ -2172,7 +2171,7 @@ button.filebtn { font-weight: 700; }
       var wrap = editPane.querySelector('.epage[data-i="' + i + '"]'); if (!wrap) return;
       var vp = vpOf(i), old = wrap.querySelector(".tlayer"); if (old) old.remove();
       var layer = document.createElement("div"); layer.className = "tlayer";
-      tlCtx = tlCtx || document.createElement("canvas").getContext("2d");
+      var fit = [];
       tc.items.forEach(function (it) {
         if (!it.transform || it.str == null) return;
         if (it.str) {
@@ -2184,17 +2183,21 @@ button.filebtn { font-weight: 700; }
           sp.style.top = (tx[5] - asc * Math.cos(ang)).toFixed(2) + "px";
           sp.style.fontSize = fh.toFixed(2) + "px";
           if (!it.str.trim()) { sp.style.fontSize = "1px"; layer.appendChild(sp); if (it.hasEOL) layer.appendChild(document.createElement("br")); return; }   // medzera: len do kopírovaného textu, nie veľký modrý fľak
-          tlCtx.font = fh + "px sans-serif";
-          var mw = tlCtx.measureText(it.str).width, want = (it.width || 0) * vp.scale, tf = "";
-          if (ang) tf += "rotate(" + ang + "rad) ";
-          if (mw > 0 && want > 0) tf += "scaleX(" + (want / mw).toFixed(4) + ")";
-          if (tf) sp.style.transform = tf;
+          fit.push({ sp: sp, ang: ang, want: (it.width || 0) * vp.scale });
           layer.appendChild(sp);
         }
         if (it.hasEOL) layer.appendChild(document.createElement("br"));
       });
       var svg = wrap.querySelector("svg.ov");
       wrap.insertBefore(layer, svg);
+      // šírku každého kúsku zmeriame priamo na stránke (rovnaké písmo ako sa zobrazí) a natiahneme ho presne na text v PDF
+      var ws = fit.map(function (f) { return f.sp.getBoundingClientRect().width; });
+      fit.forEach(function (f, k) {
+        var tf = "";
+        if (f.ang) tf += "rotate(" + f.ang + "rad) ";
+        if (ws[k] > 0 && f.want > 0) tf += "scaleX(" + (f.want / ws[k]).toFixed(5) + ")";
+        if (tf) f.sp.style.transform = tf;
+      });
     }).catch(function () {});
   }
   // ťahanie myšou cez prázdne miesto: výber ostane tam, kde je (ako v pdf.js – neviditeľná vrstva hneď za koncom výberu)
