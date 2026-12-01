@@ -403,7 +403,12 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .epage { position: relative; background: #fff; box-shadow: var(--paper-shadow); }
 .epage canvas { display: block; }
 .epage svg.ov { position: absolute; inset: 0; touch-action: none; user-select: none; }
-.epage svg.ov.tool-select { touch-action: pan-x pan-y; cursor: default; }
+.epage svg.ov.tool-select { touch-action: pan-x pan-y; cursor: default; pointer-events: none; }
+.epage svg.ov.tool-select [data-k], .epage svg.ov.tool-select [data-h] { pointer-events: auto; }
+.tlayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; user-select: text; -webkit-user-select: text; }
+.tlayer span { position: absolute; white-space: pre; color: transparent; transform-origin: 0 0; cursor: text; font-family: sans-serif; }
+.tlayer span::selection { background: rgba(31, 94, 255, .35); color: transparent; }
+.tlayer br::selection { background: transparent; }
 .epage svg.ov.tool-select [data-k] { cursor: move; }
 .epage svg.ov:not(.tool-select) { cursor: crosshair; }
 .epage svg.ov.tool-text, .epage svg.ov.tool-retext { cursor: text; }
@@ -2153,8 +2158,68 @@ button.filebtn { font-weight: 700; }
     renderedScale[i] = key;
     var wrap = editPane.querySelector('.epage[data-i="' + i + '"]'); if (!wrap) return;
     var c = wrap.querySelector("canvas");
-    renderEntry(e, s * dpr, c).catch(function (err) { console.error(err); });
+    renderEntry(e, s * dpr, c).then(function () { buildTextLayer(i); }).catch(function (err) { console.error(err); });
   }
+  // neviditeľný text nad stranou: myšou ho označíš a Ctrl+C skopíruješ (čísla, sumy, IBAN…)
+  var tlCtx = null;
+  function mxMul(m, n) { return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; }
+  function buildTextLayer(i) {
+    var e = pages[i]; if (!e || e.d < 0 || !docs[e.d]) return;
+    docs[e.d].pdf.getPage(e.n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+      var wrap = editPane.querySelector('.epage[data-i="' + i + '"]'); if (!wrap) return;
+      var vp = vpOf(i), old = wrap.querySelector(".tlayer"); if (old) old.remove();
+      var layer = document.createElement("div"); layer.className = "tlayer";
+      tlCtx = tlCtx || document.createElement("canvas").getContext("2d");
+      tc.items.forEach(function (it) {
+        if (!it.transform || it.str == null) return;
+        if (it.str) {
+          var tx = mxMul(vp.transform, it.transform), ang = Math.atan2(tx[1], tx[0]), fh = Math.hypot(tx[2], tx[3]);
+          if (fh < 1) return;
+          var asc = fh * 0.8, sp = document.createElement("span");
+          sp.textContent = it.str;
+          sp.style.left = (tx[4] + asc * Math.sin(ang)).toFixed(2) + "px";
+          sp.style.top = (tx[5] - asc * Math.cos(ang)).toFixed(2) + "px";
+          sp.style.fontSize = fh.toFixed(2) + "px";
+          tlCtx.font = fh + "px sans-serif";
+          var mw = tlCtx.measureText(it.str).width, want = (it.width || 0) * vp.scale, tf = "";
+          if (ang) tf += "rotate(" + ang + "rad) ";
+          if (mw > 0 && want > 0) tf += "scaleX(" + (want / mw).toFixed(4) + ")";
+          if (tf) sp.style.transform = tf;
+          layer.appendChild(sp);
+        }
+        if (it.hasEOL) layer.appendChild(document.createElement("br"));
+      });
+      var svg = wrap.querySelector("svg.ov");
+      wrap.insertBefore(layer, svg);
+    }).catch(function () {});
+  }
+  // ťahanie myšou cez prázdne miesto medzi riadkami: výber sa natiahne k najbližšiemu textu
+  var tlSel = null;
+  editPane.addEventListener("mousedown", function (ev) { var l = ev.target.closest(".tlayer"); tlSel = l && ev.button === 0 ? l : null; });
+  document.addEventListener("mouseup", function () { tlSel = null; });
+  document.addEventListener("mousemove", function (ev) {
+    if (!tlSel || !(ev.buttons & 1)) return;
+    var l = tlSel, x = ev.clientX, y = ev.clientY;
+    if (ev.target.tagName === "SPAN" && ev.target.parentNode === l) return;
+    setTimeout(function () {
+      var best = null, bd = Infinity;
+      l.querySelectorAll("span").forEach(function (sp) {
+        var r = sp.getBoundingClientRect();
+        var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        var d = dy * 4 + dx;
+        if (d < bd) { bd = d; best = { sp: sp, r: r }; }
+      });
+      if (!best || !best.sp.firstChild) return;
+      var t = best.sp.firstChild, len = t.length, f = (x - best.r.left) / (best.r.width || 1);
+      var off = Math.max(0, Math.min(len, Math.round(f * len)));
+      try { var s = window.getSelection(); if (s.rangeCount && s.anchorNode && l.contains(s.anchorNode)) s.extend(t, off); } catch (e) {}
+    }, 0);
+  });
+  // v náhľade strán sa text kopírovať nedá – poradíme, kde to ide
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "c" && mode === "pdf" && pdfView === "pages" && !String(window.getSelection() || "").trim() && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || ""))
+      status("Text z PDF skopíruješ v Upraviť PDF: dvakrát klikni na stranu, myšou označ text a stlač Ctrl+C.", false, 7000);
+  });
 
   // ----- geometria -----
   function vpOf(i) { return viewportFor(pages[i], pageScale(pages[i])); }
@@ -2383,10 +2448,13 @@ button.filebtn { font-weight: 700; }
   var drag = null;
   function evtPoint(svg, ev) { var r = svg.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
   editPane.addEventListener("pointerdown", function (ev) {
+    // klik mimo objektov pri nástroji Vybrať ide na text strany (označovanie) – len zruší výber objektu
+    if (tool === "select" && ev.target.closest(".tlayer, .epage canvas") && selObj) { var pv = selObj.i; selObj = null; drawOverlay(pv); }
     var svg = ev.target.closest("svg.ov"); if (!svg) return;
     var wrap = svg.parentNode, i = +wrap.dataset.i, vp = vpOf(i), p = evtPoint(svg, ev), e = pages[i];
     if (editorTA) { commitTextEditor(); if (tool === "text") return; }
     if (tool === "select") {
+      if (window.getSelection) { try { window.getSelection().removeAllRanges(); } catch (e0) {} }
       var hit = ev.target.closest("[data-k]");
       var prev = selObj ? selObj.i : -1;
       if (!hit) { selObj = null; if (prev >= 0) drawOverlay(prev); return; }
