@@ -409,6 +409,9 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .tlayer span { position: absolute; white-space: pre; color: transparent; transform-origin: 0 0; cursor: text; font-family: sans-serif; }
 .tlayer span::selection { background: rgba(31, 94, 255, .35); color: transparent; }
 .tlayer br::selection { background: transparent; }
+.tlayer { z-index: 0; }
+.tlayer .eoc { display: none; position: absolute; inset: 0; z-index: -1; cursor: default; user-select: none; -webkit-user-select: none; }
+.tlayer .eoc.on { display: block; }
 .epage svg.ov.tool-select [data-k] { cursor: move; }
 .epage svg.ov:not(.tool-select) { cursor: crosshair; }
 .epage svg.ov.tool-text, .epage svg.ov.tool-retext { cursor: text; }
@@ -2194,27 +2197,27 @@ button.filebtn { font-weight: 700; }
       wrap.insertBefore(layer, svg);
     }).catch(function () {});
   }
-  // ťahanie myšou cez prázdne miesto medzi riadkami: výber sa natiahne k najbližšiemu textu
-  var tlSel = null;
-  editPane.addEventListener("mousedown", function (ev) { var l = ev.target.closest(".tlayer"); tlSel = l && ev.button === 0 ? l : null; });
-  document.addEventListener("mouseup", function () { tlSel = null; });
-  document.addEventListener("mousemove", function (ev) {
-    if (!tlSel || !(ev.buttons & 1)) return;
-    var l = tlSel, x = ev.clientX, y = ev.clientY;
-    if (ev.target.tagName === "SPAN" && ev.target.parentNode === l) return;
-    setTimeout(function () {
-      var best = null, bd = Infinity;
-      l.querySelectorAll("span").forEach(function (sp) {
-        var r = sp.getBoundingClientRect();
-        var dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
-        var d = dy * 4 + dx;
-        if (d < bd) { bd = d; best = { sp: sp, r: r }; }
-      });
-      if (!best || !best.sp.firstChild) return;
-      var t = best.sp.firstChild, len = t.length, f = (x - best.r.left) / (best.r.width || 1);
-      var off = Math.max(0, Math.min(len, Math.round(f * len)));
-      try { var s = window.getSelection(); if (s.rangeCount && s.anchorNode && l.contains(s.anchorNode)) s.extend(t, off); } catch (e) {}
-    }, 0);
+  // ťahanie myšou cez prázdne miesto: výber ostane tam, kde je (ako v pdf.js – neviditeľná vrstva hneď za koncom výberu)
+  var tlEoc = document.createElement("div"); tlEoc.className = "eoc";
+  var tlDown = false, tlPrev = null;
+  editPane.addEventListener("mousedown", function (ev) {
+    var l = ev.target.closest(".tlayer"); if (!l || ev.button !== 0) return;
+    tlDown = true; tlPrev = null; l.appendChild(tlEoc); tlEoc.classList.add("on");
+  });
+  document.addEventListener("mouseup", function () { if (!tlDown) return; tlDown = false; tlPrev = null; tlEoc.classList.remove("on"); });
+  document.addEventListener("selectionchange", function () {
+    if (!tlDown) return;
+    var sel = window.getSelection(); if (!sel.rangeCount) return;
+    var r = sel.getRangeAt(0), modStart = !!(tlPrev && r.compareBoundaryPoints(Range.END_TO_END, tlPrev) === 0);
+    var a = modStart ? r.startContainer : r.endContainer;
+    if (a.nodeType === 3) a = a.parentNode;
+    if (!modStart && r.endOffset === 0 && a !== tlEoc) {
+      while (a && !a.previousSibling) a = a.parentNode;
+      if (a) a = a.previousSibling;
+      while (a && a.nodeName === "BR") a = a.previousSibling;
+    }
+    if (a && a.parentNode && a.parentNode.classList && a.parentNode.classList.contains("tlayer") && a !== tlEoc) a.parentNode.insertBefore(tlEoc, modStart ? a : a.nextSibling);
+    tlPrev = r.cloneRange();
   });
   // v náhľade strán sa text kopírovať nedá – poradíme, kde to ide
   document.addEventListener("keydown", function (ev) {
