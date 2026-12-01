@@ -67,6 +67,8 @@ window.PT_APP = (function () {
   return /^(pdf|word|excel|notes)$/.test(b) ? b : "";
 })();
 window.PT_ROOT = "../" === "../" ? "../" : "";
+// hlavná apka má rozsah len /index.html (aby /pdf/, /word/, /excel/, /poznamky/ boli samostatné apky) – adresa / sa preto ukáže ako /index.html
+if (!window.PT_APP && window.top === window && /^https?:$/.test(location.protocol) && location.pathname === "/") { try { history.replaceState(null, "", "/index.html" + location.search + location.hash); } catch (e) {} }
 window.PT_APPTITLE = { "": "PDF Tlač", pdf: "PDF · PDF Tlač", word: "Word · PDF Tlač", excel: "Excel · PDF Tlač", notes: "Poznámky · PDF Tlač" }[window.PT_APP];
 if (window.PT_APP) document.documentElement.setAttribute("data-app", window.PT_APP);
 window.__PT_SHELL = window.top === window && !/[?&]tab=/.test(location.search);
@@ -219,7 +221,12 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .resume p { margin: 0; flex: 1 1 260px; }
 
 /* PDF */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(170px * var(--tz, 1)), 1fr)); gap: 20px; }
+#zoomBar { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+#zoomBar button { min-height: 0; height: 34px; min-width: 34px; padding: 0 8px; border-radius: 999px; border: 0; background: transparent; font: 700 18px/1 var(--font-body); color: var(--fg); cursor: pointer; }
+#zoomBar button:hover { background: var(--bg); }
+#zoomBar #zoomPct { font-size: 13px; font-weight: 600; min-width: 64px; }
+@media print { #zoomBar { display: none !important; } }
 .page { display: grid; gap: 8px; justify-items: center; cursor: pointer; user-select: none; }
 .sheet {
   position: relative; background: #fff; box-shadow: var(--paper-shadow); border-radius: 3px;
@@ -244,7 +251,9 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .nb-empty { color: var(--muted); padding: 10px 4px; margin: 0; }
 .nb-ed { display: grid; gap: 6px; }
 #nbText { width: 100%; min-height: calc(100vh - 200px); resize: vertical; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 16px 18px; font: 16px/1.6 var(--font-body); box-shadow: var(--paper-shadow); }
-#nbText:focus { outline: 2px solid #e09a00; outline-offset: 1px; }
+#nbText:focus, #nbName:focus { outline: 2px solid #e09a00; outline-offset: 1px; }
+#nbName { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 12px 18px; font: 700 20px/1.3 var(--font-display); }
+.nb-saved .ok { color: #1e8e3e; font-weight: 600; }
 .nb-saved { color: var(--muted); font-size: 13px; min-height: 20px; }
 .nb-saved button { background: none; border: 0; padding: 0 4px; min-height: 0; color: var(--accent); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
 #nbBack { display: none; justify-self: start; }
@@ -255,7 +264,7 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
   #viewNotes:not(.editing) .nb-ed { display: none; }
   #viewNotes.editing #nbBack { display: inline-flex; }
   .nb-list { max-height: none; }
-  #nbText { min-height: calc(100vh - 230px); }
+  #nbText { min-height: calc(100vh - 290px); }
   #toolsNotes label[for=nbSize], #nbAll, #nbInfo { display: none; }
   #toolsNotes.editing #nbSearch { display: none; }
   #toolsNotes:not(.editing) #nbDel { display: none; }
@@ -288,13 +297,13 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .fbar .cname { font: 600 14px var(--font-body); color: var(--muted); min-width: 3.5em; text-align: center; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-variant-numeric: tabular-nums; }
 .fbar input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
 .sheet-wrap { overflow: auto; max-height: calc(100vh - 230px); min-height: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-table.xl { border-collapse: separate; border-spacing: 0; font: 14px/1.3 var(--font-body); table-layout: fixed; background: var(--surface); }
-table.xl th { position: sticky; top: 0; z-index: 2; background: var(--bg); color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-table.xl th.rh { position: sticky; left: 0; z-index: 1; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+table.xl { border-collapse: separate; border-spacing: 0; font: 13px/1.25 var(--font-body); table-layout: fixed; background: var(--surface); }
+table.xl th { position: sticky; top: 0; z-index: 2; background: var(--bg); color: var(--muted); font-weight: 500; font-size: 12px; padding: 2px 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+table.xl th.rh { position: sticky; left: 0; z-index: 1; min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
 table.xl th.corner { left: 0; z-index: 3; }
 table.xl td {
-  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 32px;
-  padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; color: var(--fg); cursor: cell; vertical-align: bottom;
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 21px;
+  padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; color: var(--fg); cursor: cell; vertical-align: bottom;
 }
 table.xl td.spill { overflow: visible; text-overflow: clip; position: relative; z-index: 1; }
 table.xl td.spill:focus { overflow: hidden; }
@@ -307,10 +316,20 @@ table.xl .rz:hover, table.xl .rzr:hover, table.xl .rz.on, table.xl .rzr.on { bac
 .sheet-wrap.selecting { user-select: none; }
 .sheet-wrap.resizing, .sheet-wrap.resizing * { cursor: col-resize !important; user-select: none; }
 .sheet-wrap.resizing.rows, .sheet-wrap.resizing.rows * { cursor: row-resize !important; }
+@media (pointer: coarse) { table.xl td { height: 30px; padding: 3px 6px; } table.xl { font-size: 14px; } }
 table.xl td.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.xl td.err { color: var(--danger); }
 table.xl td.bold { font-weight: 700; }
 table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-wrap; text-overflow: clip; cursor: text; }
+.autosave { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; }
+.autosave input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.autosave .sw { width: 34px; height: 20px; border-radius: 10px; background: var(--line); position: relative; flex: none; transition: background .15s; }
+.autosave .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s; }
+.autosave input:checked + .sw { background: #1e8e3e; }
+.autosave input:checked + .sw::after { left: 16px; }
+.autosave input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
+.autosave input:checked ~ .lbl { color: var(--fg); }
+@media (max-width: 900px) { .autosave .lbl { display: none; } }
 .sheet-note { color: var(--muted); font-size: 13px; margin-top: 8px; }
 
 .status {
@@ -369,6 +388,17 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .hlmark { background: #ffeb3b; color: #111; padding: 0 3px; border-radius: 2px; }
 #toolsEdit input[type=color] { width: 40px; height: 38px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); flex: none; }
 .edit-pane { display: grid; justify-items: center; gap: 22px; }
+.findbar { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--accent-soft); }
+.findbar[hidden] { display: none; }
+.findbar > svg { color: var(--accent); flex: none; }
+.findbar input { flex: 1 1 200px; min-width: 0; max-width: 460px; font-size: 16px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--surface); color: var(--fg); }
+.findbar button { min-height: 0; padding: 7px 11px; border-radius: 9px; }
+.find-count { color: var(--fg); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.find-count.none { color: var(--danger); }
+.find-open svg { vertical-align: -3px; margin-right: 4px; }
+.hits { position: absolute; inset: 0; pointer-events: none; }
+.hits i { position: absolute; background: rgba(255, 196, 0, .45); outline: 1px solid rgba(200, 140, 0, .6); border-radius: 2px; }
+.hits i.cur { background: rgba(255, 106, 0, .55); outline: 2px solid #e25c00; }
 .eholder { display: grid; gap: 6px; justify-items: center; max-width: 100%; overflow-x: auto; }
 .epage { position: relative; background: #fff; box-shadow: var(--paper-shadow); }
 .epage canvas { display: block; }
@@ -479,6 +509,61 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 #frames iframe.on { visibility: visible; z-index: 1; }
 @media (pointer: coarse) { .tab { height: 42px; min-width: 96px; max-width: 170px; } .tab .x { width: 34px; height: 34px; } #tabAdd { width: 44px; height: 40px; } }
 </style>
+<style>
+/* ---------- menu Súbor (ako v Office) ---------- */
+button.filebtn { font-weight: 700; }
+.bs { position: fixed; inset: 0; z-index: 900; display: flex; background: var(--bg); --bsc: var(--accent); }
+.bs.k-doc { --bsc: #2b579a; } .bs.k-sheet { --bsc: #217346; } .bs.k-pdf { --bsc: #b3261e; } .bs.k-notes { --bsc: #b26a00; }
+.bs-nav { width: 220px; flex: none; background: var(--bsc); color: #fff; display: flex; flex-direction: column; padding: 14px 0 20px; overflow: auto; }
+.bs-nav button { border: 0; border-radius: 0; background: transparent; color: #fff; justify-content: flex-start; gap: 12px; padding: 10px 24px; min-height: 42px; font: 500 15px/1.2 var(--font-body); width: 100%; text-align: left; }
+.bs-nav button:hover:not(:disabled) { background: rgba(255,255,255,.14); }
+.bs-nav button.on { background: rgba(0,0,0,.28); box-shadow: inset 4px 0 0 #fff; }
+.bs-nav button:disabled { opacity: .5; cursor: default; }
+.bs-nav button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.bs-nav .bs-back { width: auto; padding: 6px 20px 14px; min-height: 0; }
+.bs-nav .bs-back:hover:not(:disabled) { background: transparent; opacity: .8; }
+.bs-nav .bs-ic { width: 20px; flex: none; display: inline-grid; place-items: center; }
+.bs-nav .bs-sep { border: 0; border-top: 1px solid rgba(255,255,255,.35); margin: 10px 24px; }
+.bs-main { flex: 1; overflow: auto; padding: 28px 44px 40px; min-width: 0; }
+.bs-main h2 { font: 700 28px/1.2 var(--font-display); margin: 0 0 18px; }
+.bs-main h3 { font: 700 16px/1.2 var(--font-display); margin: 26px 0 10px; }
+.bs-new { display: flex; gap: 14px; flex-wrap: wrap; }
+.bs-card { flex-direction: column; justify-content: center; width: 150px; min-height: 130px; padding: 14px 10px; text-align: center; font-weight: 600; line-height: 1.25; }
+.bs-card .ico { width: 44px; height: 52px; border-radius: 6px; display: grid; place-items: center; color: #fff; font: 700 13px var(--font-display); }
+.bs-big { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 520px; justify-content: flex-start; text-align: left; padding: 14px 16px; margin-bottom: 10px; line-height: 1.3; }
+.bs-big b { display: block; font-size: 16px; }
+.bs-big small { display: block; color: var(--muted); font-weight: 400; font-size: 13.5px; margin-top: 3px; }
+.bs-big .ico { width: 40px; height: 40px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 700 13px var(--font-display); }
+.bs-info { display: grid; grid-template-columns: max-content 1fr; gap: 10px 22px; margin: 0; max-width: 640px; }
+.bs-info dt { color: var(--muted); }
+.bs-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bs-note { color: var(--muted); max-width: 560px; }
+.rlist { border-top: 1px solid var(--line); max-width: 760px; }
+.r-row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.r-row:hover { background: var(--accent-soft); }
+.r-open { flex: 1; min-width: 0; border: 0; border-radius: 0; background: transparent; justify-content: flex-start; gap: 12px; padding: 8px 10px; min-height: 52px; text-align: left; font-weight: 500; }
+.r-open .ico { width: 30px; height: 36px; flex: none; border-radius: 4px; display: grid; place-items: center; color: #fff; font: 700 10px var(--font-display); }
+.r-open .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-open .dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.r-del { border: 0; background: transparent; min-height: 36px; padding: 6px 12px; color: var(--muted); font-size: 18px; }
+.r-del:hover:not(:disabled) { color: var(--danger); }
+.recent-start { max-width: 1200px; margin: 22px auto 0; }
+.recent-start h3 { font: 700 17px/1.2 var(--font-display); margin: 0 0 8px; }
+.recent-start .rlist { max-width: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.recent-start .r-row:last-child { border-bottom: 0; }
+@media (max-width: 700px) {
+  .bs { flex-direction: column; }
+  .bs-nav { width: auto; flex-direction: row; overflow-x: auto; padding: 4px; }
+  .bs-nav button { width: auto; white-space: nowrap; padding: 10px 12px; }
+  .bs-nav button.on { box-shadow: inset 0 -3px 0 #fff; }
+  .bs-nav .bs-sep { display: none; }
+  .bs-nav .bs-back { padding: 10px 12px; }
+  .bs-main { padding: 18px 16px 30px; }
+  .bs-main h2 { font-size: 22px; }
+  .r-open .dt { display: none; }
+}
+@media print { .bs { display: none !important; } }
+</style>
 <style id="page-style"></style>
 </head>
 <body>
@@ -492,11 +577,12 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           <rect x="9" y="19" width="14" height="10" rx="1" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
         </svg>
         <div style="min-width:0">
-          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v27 · <b>beta</b></button></h1>
+          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v28 · <b>beta</b></button></h1>
           <div class="file-name" id="fileName">PDF, Word a Excel</div>
         </div>
       </div>
       <div class="actions">
+        <button id="fileBtn" class="filebtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Súbor: otvoriť, nedávne, uložiť, tlačiť, zdieľať…">Súbor</button>
         <button id="openBtn" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           Otvoriť
@@ -510,10 +596,12 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
           <button type="button" data-new="sheet">Nová Excel tabuľka</button>
           <button type="button" data-new="notes">Poznámkový blok</button>
         </div>
+        <label class="autosave" id="autoSaveWrap" hidden title="Zapnuté: po prvom uložení sa súbor ukladá sám pri každej zmene"><input type="checkbox" id="autoSave"><span class="sw" aria-hidden="true"></span><span class="lbl">Automatické ukladanie</span></label>
         <button id="saveBtn" type="button" hidden>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Uložiť
         </button>
+        <button id="saveAsBtn" type="button" hidden title="Uložiť pod iným názvom alebo inam (Ctrl+Shift+S)">Uložiť ako…</button>
         <button id="pdfOutBtn" type="button" hidden title="Uložiť ako PDF">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M14 2v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 16h6m-3-3v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <span class="lbl">Ako PDF</span>
@@ -528,6 +616,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     <!-- PDF nástroje -->
     <div class="tools" id="toolsPdf" hidden>
       <span class="seg" role="tablist"><button type="button" data-pview="pages" class="on">Strany a tlač</button><button type="button" data-pview="edit">Upraviť PDF</button></span>
+      <button type="button" class="find-open" data-find title="Hľadať v PDF (Ctrl+F)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Hľadať</button>
       <button class="linkish" id="appendBtn" type="button">+ Pripojiť PDF alebo fotku</button>
       <button class="linkish" id="blankBtn" type="button">+ Prázdna strana</button>
       <label for="range">Strany
@@ -560,6 +649,8 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
         <select id="nbSize"><option value="14">Malé</option><option value="16" selected>Stredné</option><option value="19">Veľké</option><option value="23">Veľmi veľké</option></select>
       </label>
       <button class="linkish" id="nbDel" type="button">Zmazať poznámku</button>
+      <button type="button" id="nbOpen" hidden title="Otvorí poznámku uloženú v počítači (.txt)">Otvoriť zo súboru</button>
+      <input type="file" id="nbFile" accept=".txt,text/plain" multiple hidden>
       <button class="linkish" id="nbAll" type="button" title="Stiahne všetky poznámky do jedného súboru .txt">Zálohovať všetky</button>
       <span class="count" id="nbInfo"></span>
     </div>
@@ -567,6 +658,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     <!-- PDF editor -->
     <div class="tools fmt" id="toolsEdit" hidden>
       <span class="seg" role="tablist"><button type="button" data-pview="pages">Strany a tlač</button><button type="button" data-pview="edit" class="on">Upraviť PDF</button></span>
+      <button type="button" class="find-open" data-find title="Hľadať v PDF (Ctrl+F)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Hľadať</button>
       <span class="sep"></span>
       <button type="button" data-tool="select" class="on" title="Vybrať a posúvať"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z" fill="currentColor"/></svg>Vybrať</button>
       <button type="button" data-tool="retext" title="Prepísať pôvodný text v PDF">Prepísať text</button>
@@ -694,9 +786,48 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       <label for="gridLines" class="chk"><input type="checkbox" id="gridLines" checked> Mriežka pri tlači</label>
     </div>
   </div>
+  <div class="findbar" id="findBar" hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <input type="search" id="findQ" placeholder="Hľadať v PDF: slovo, sumu, číslo…" aria-label="Hľadať v PDF" autocomplete="off" enterkeyhint="search">
+    <span class="find-count" id="findCount" aria-live="polite"></span>
+    <button type="button" id="findPrev" title="Predchádzajúci (Shift+Enter)" aria-label="Predchádzajúci">▲</button>
+    <button type="button" id="findNext" title="Ďalší (Enter)" aria-label="Ďalší">▼</button>
+    <button type="button" id="findClose" title="Zavrieť (Esc)" aria-label="Zavrieť hľadanie">✕</button>
+  </div>
 </header>
 
 <main class="wrap">
+  <div class="bs" id="bs" hidden role="dialog" aria-label="Súbor">
+    <nav class="bs-nav" aria-label="Súbor">
+      <button type="button" class="bs-back" id="bsBack" title="Späť k dokumentu (Esc)" aria-label="Späť"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M23 16H10m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-bs="home"><span class="bs-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Domov</button>
+      <button type="button" data-bs="new"><span class="bs-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Nové</button>
+      <button type="button" data-bs="open"><span class="bs-ic"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h9v3M3 7v12h15l3-7H7l-4 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Otvoriť</button>
+      <hr class="bs-sep">
+      <button type="button" data-bs="info"><span class="bs-ic"></span>Informácie</button>
+      <button type="button" data-bs="save"><span class="bs-ic"></span>Uložiť</button>
+      <button type="button" data-bs="saveas"><span class="bs-ic"></span>Uložiť ako</button>
+      <button type="button" data-bs="print"><span class="bs-ic"></span>Tlačiť</button>
+      <button type="button" data-bs="share"><span class="bs-ic"></span>Zdieľať</button>
+      <button type="button" data-bs="export"><span class="bs-ic"></span>Exportovať</button>
+      <button type="button" data-bs="close"><span class="bs-ic"></span>Zavrieť</button>
+    </nav>
+    <div class="bs-main">
+      <div class="bs-pane" data-pane="home"><h2 id="bsHello">Dobrý deň</h2><h3>Nové</h3><div class="bs-new"></div><div class="bs-rec"><h3>Nedávne</h3><div class="rlist"></div></div></div>
+      <div class="bs-pane" data-pane="new" hidden><h2>Nové</h2><div class="bs-new"></div></div>
+      <div class="bs-pane" data-pane="open" hidden><h2>Otvoriť</h2>
+        <button type="button" class="bs-big" id="bsBrowse"><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h9v3M3 7v12h15l3-7H7l-4 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><b>Prehľadávať…</b><small>Vyber súbor z počítača</small></span></button>
+        <div class="bs-rec"><h3>Nedávne</h3><div class="rlist"></div></div>
+        <p class="bs-note" id="bsNoRec" hidden>Tu sa ukážu súbory, ktoré otvoríš alebo uložíš. Jedným kliknutím ich otvoríš znova.</p>
+      </div>
+      <div class="bs-pane" data-pane="info" hidden><h2>Informácie</h2><dl class="bs-info" id="bsInfo"></dl></div>
+      <div class="bs-pane" data-pane="share" hidden><h2>Zdieľať</h2>
+        <button type="button" class="bs-big" id="bsShare"><span class="ico">↗</span><span><b>Poslať súbor</b><small>E-mailom, cez WhatsApp, Teams… Vyberieš v okne, ktoré sa otvorí.</small></span></button>
+        <p class="bs-note">Ak sa okno na posielanie neotvorí, súbor sa uloží do Stiahnutých súborov a priložíš ho sám.</p>
+      </div>
+      <div class="bs-pane" data-pane="export" hidden><h2>Exportovať</h2><div id="bsExport"></div></div>
+    </div>
+  </div>
   <section class="start" id="start">
     <div class="resume" id="resume" hidden>
       <p id="resumeText">Máš rozpísaný dokument.</p>
@@ -715,6 +846,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       <div class="types"><span class="chip pdf">PDF</span><span class="chip img">FOTKY .jpg .png</span><span class="chip word">WORD .docx</span><span class="chip excel">EXCEL .xlsx .xls .csv</span><span class="chip inv">E-FAKTÚRA .xml</span></div>
       <button class="primary" id="openBtn2" type="button">Vybrať súbor</button>
     </div>
+    <div class="recent-start" id="recentStart" hidden><h3>Nedávne súbory</h3><div class="rlist"></div></div>
     <div class="new-row">
       <button type="button" class="new-card" data-new="doc">
         <span class="ico" style="background:var(--word)">W</span>
@@ -768,8 +900,9 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     <div class="nb-list" id="nbList"></div>
     <div class="nb-ed">
       <button type="button" class="linkish" id="nbBack">← Všetky poznámky</button>
-      <textarea id="nbText" spellcheck="true" placeholder="Píš sem… Prvý riadok bude názov poznámky." aria-label="Text poznámky"></textarea>
+      <input type="text" id="nbName" maxlength="120" placeholder="Názov poznámky (napr. Nákup, Telefóny…)" aria-label="Názov poznámky" autocomplete="off">
       <div class="nb-saved" id="nbSaved" aria-live="polite"></div>
+      <textarea id="nbText" spellcheck="true" placeholder="Sem píš text poznámky…" aria-label="Text poznámky"></textarea>
     </div>
   </section>
 
@@ -807,6 +940,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   <button type="button" data-xm="clear">Vymazať obsah</button>
   <button type="button" data-xm="clearFmt">Vymazať formát</button>
 </div>
+<div id="zoomBar" hidden role="group" aria-label="Zväčšenie"><button type="button" id="zoomOut" title="Zmenšiť (Ctrl a −)" aria-label="Zmenšiť">−</button><button type="button" id="zoomPct" title="Späť na 100 % (Ctrl a 0)">100 %</button><button type="button" id="zoomIn" title="Zväčšiť (Ctrl a +)" aria-label="Zväčšiť">+</button></div>
 <input type="file" id="file" multiple accept=".xml,.isdoc,text/xml,application/xml,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx,.xlsm,.xls,.csv,.ods,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
 <input type="file" id="fileAppend" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
@@ -840,7 +974,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 
 <div class="modal-back" id="aboutBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v27 · beta</span></h3>
+    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v28 · beta</span></h3>
     <p>Bezplatná apka na otvorenie, úpravu, tlač a uloženie PDF, Word a Excel súborov. Funguje aj bez internetu.</p>
     <p>Je to <b>beta verzia</b>. Ešte ju vylepšujeme, preto sa môže stať, že niečo nebude fungovať dokonale. Dôležité súbory si pred úpravou skopíruj.</p>
     <p id="aboutContact" class="small"></p>
@@ -1220,7 +1354,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       }).catch(function () { sendInst(t, "none"); });
     }
     else if (m.pt === "state") { t.title = m.title || ""; t.kind = m.kind || "start"; t.dirty = !!m.dirty; render(t); }
-    else if (m.pt === "openNew") { (m.files || []).forEach(function (f) { var nt = newTab({ pt: "open", file: f }); flush(nt); }); }
+    else if (m.pt === "openNew") { (m.files || []).forEach(function (f, i) { var nt = newTab({ pt: "open", file: f, handle: (m.handles && m.handles[i]) || null }); flush(nt); }); }
     else if (m.pt === "newDoc") { newTab({ pt: "new", what: m.what }); }
     else if (m.pt === "closeMe") {   // karta hromadnej tlače sa po tlači sama zavrie
       if (tabs.indexOf(t) >= 0) { var bk = t.back && tabs.indexOf(t.back) >= 0 ? t.back : null; t.dirty = false; closeTab(t); if (bk) activate(bk); }
@@ -1278,7 +1412,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       if (!params || !params.files || !params.files.length) return;
       Promise.all(params.files.map(function (h) { return h.getFile(); })).then(function (files) {
         files.forEach(function (f) {
-          var msg = { pt: "open", file: f };
+          var msg = { pt: "open", file: f, handle: params.files[files.indexOf(f)] };
           var t0 = tabs.length === 1 && tabs[0].kind === "start" && !tabs[0].launched && !tabs[0].queue.length ? tabs[0] : null;
           if (t0) { t0.launched = true; t0.queue.push(msg); flush(t0); }
           else flush(newTab(msg));
@@ -1364,7 +1498,14 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       $("askNo").onclick = function () { $("askBack").hidden = true; resolve(false); };
     });
   }
-  function setDirty(v) { var ch = dirty !== v; dirty = v; if (ch) tellShell(); }
+  var editSeq = 0, autoT = null;
+  function autoOn() { return load("pt-autosave") === "1" && !!window.showSaveFilePicker; }
+  function setDirty(v) { var ch = dirty !== v; dirty = v; if (v) { editSeq++; scheduleAuto(); } if (ch) tellShell(); }
+  function scheduleAuto() {
+    clearTimeout(autoT);
+    if (!autoOn() || !saveHandle || !(mode === "doc" || mode === "sheet" || mode === "pdf")) return;
+    autoT = setTimeout(function () { autoT = null; if (dirty) doSave(false, true); }, mode === "pdf" ? 3000 : 2000);
+  }
   var inTab = !!window.__PT_TAB;
   var APP = window.PT_APP || "", APPT = window.PT_APPTITLE || "PDF Tlač";
   var APP_SUB = { "": "PDF, Word a Excel", pdf: "PDF dokumenty", word: "Word dokumenty", excel: "Excel tabuľky", notes: "Poznámkový blok" }[APP];
@@ -1389,12 +1530,16 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     $("toolsDoc").hidden = m !== "doc";
     $("toolsSheet").hidden = m !== "sheet";
     $("saveBtn").hidden = !(m === "doc" || m === "sheet" || m === "pdf" || m === "notes");
+    $("saveAsBtn").hidden = $("saveBtn").hidden || !window.showSaveFilePicker;
+    $("autoSaveWrap").hidden = $("saveAsBtn").hidden;
+    if (window.ptZoomSync) window.ptZoomSync();
     $("pdfOutBtn").hidden = !(m === "doc" || m === "sheet" || m === "notes");
     $("formBtn").hidden = true; $("invXmlBtn").hidden = true; $("invAttBtn").hidden = true;
     if (m === "pdf") { checkForms(); checkEmbeddedInvoice(); }
     $("toolsEdit").hidden = true; $("hintRow").hidden = true;
     if (m === "pdf") { $("toolsPdf").hidden = pdfView !== "pages"; $("toolsEdit").hidden = pdfView !== "edit"; $("hintRow").hidden = pdfView !== "edit"; $("viewPdf").hidden = pdfView !== "pages"; }
     $("editPane").hidden = !(m === "pdf" && pdfView === "edit");
+    if (m !== "pdf") closeFind();
     $("printBtn").disabled = m === "start";
     $("fileName").textContent = title || APP_SUB;
     document.title = title ? title + " – " + APPT : APPT;
@@ -1412,27 +1557,24 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
 
   /* ---------- otváranie ---------- */
+  // Uložiť ako v Office: súbor otvorený alebo raz uložený cez okno Windows si pamätáme (handle) a Uložiť už len prepíše ten istý súbor
+  var fileHandles = (typeof WeakMap === "function") ? new WeakMap() : null, nextHandle = null, saveHandle = null;
+  function takeHandle() { var h = nextHandle; nextHandle = null; saveHandle = h; }
   var fileInput = $("file");
-  function pick() { fileInput.value = ""; fileInput.click(); }
-  $("openBtn").addEventListener("click", function () { if (mode === "notes") { ntInput.value = ""; ntInput.click(); } else pick(); });
-  // Poznámky: Otvoriť = poznámka zo súboru .txt
-  var ntInput = document.createElement("input"); ntInput.type = "file"; ntInput.accept = ".txt,text/plain"; ntInput.multiple = true; ntInput.hidden = true; document.body.appendChild(ntInput);
-  ntInput.addEventListener("change", function () {
-    var fs = Array.prototype.slice.call(ntInput.files || []);
-    if (!fs.length) return;
-    flushNote(); dropIfEmpty(curNote);
-    Promise.all(fs.map(function (f) { return f.text().then(function (t) { return { f: f, t: t }; }); })).then(function (r) {
-      var last = null;
-      r.forEach(function (x, i) {
-        var name = x.f.name.replace(/\.txt$/i, ""), body = x.t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-        var first = (body.split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0]) || "";
-        var n = { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), text: first === name ? body : name + "\n" + body, t: Date.now() + i };
-        notes.unshift(n); last = n;
-      });
-      writeNotes(); $("nbSearch").value = ""; curNote = null; selectNote(last, true);
-      status(r.length === 1 ? "Poznámka „" + noteTitle(last) + "“ je otvorená a uložená v zozname." : "Otvorila som " + r.length + " poznámky.", false, 5000);
-    }).catch(function () { status("Súbor sa nepodarilo otvoriť.", true, 5000); });
-  });
+  var OPEN_TYPES = [{ description: "PDF, Word, Excel, e-faktúry a fotky", accept: {
+    "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx", ".xlsm"], "application/vnd.ms-excel": [".xls"], "text/csv": [".csv"],
+    "application/vnd.oasis.opendocument.spreadsheet": [".ods"], "text/xml": [".xml", ".isdoc"], "image/*": [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"] } }];
+  function pick() {
+    if (window.showOpenFilePicker && fileHandles && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) {
+      window.showOpenFilePicker({ multiple: true, types: OPEN_TYPES }).then(function (hs) {
+        return Promise.all(hs.map(function (h) { return h.getFile().then(function (f) { fileHandles.set(f, h); return f; }); }));
+      }).then(openMany).catch(function (e) { if (!e || e.name !== "AbortError") { fileInput.value = ""; fileInput.click(); } });
+      return;
+    }
+    fileInput.value = ""; fileInput.click();
+  }
+  $("openBtn").addEventListener("click", function () { if (mode === "notes") $("nbOpen").click(); else pick(); });
   $("openBtn2").addEventListener("click", pick);
   var batchPick = false;
   fileInput.addEventListener("change", function () {
@@ -1459,7 +1601,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     }
     if (inTab) {
       var here = mode === "start" ? files.shift() : null;
-      if (files.length) parent.postMessage({ pt: "openNew", files: files }, "*");
+      if (files.length) parent.postMessage({ pt: "openNew", files: files, handles: files.map(function (f) { return (fileHandles && fileHandles.get(f)) || null; }) }, "*");
       if (here) openAny(here);
     } else openAny(files[0]);
   }
@@ -1470,7 +1612,14 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   window.addEventListener("dragover", function (e) { e.preventDefault(); });
   window.addEventListener("drop", function (e) {
     e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) openMany(e.dataTransfer.files);
+    if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    var dropped = Array.prototype.slice.call(e.dataTransfer.files), items = Array.prototype.slice.call(e.dataTransfer.items || []);
+    if (fileHandles && items.length === dropped.length && items.every(function (it) { return it.kind === "file" && it.getAsFileSystemHandle; })) {
+      Promise.all(items.map(function (it) { return it.getAsFileSystemHandle().catch(function () { return null; }); })).then(function (hs) {
+        hs.forEach(function (h, i) { if (h && h.kind === "file") fileHandles.set(dropped[i], h); });
+        openMany(dropped);
+      });
+    } else openMany(dropped);
   });
 
   function kindOf(file) {
@@ -1486,10 +1635,12 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
   function openAny(file) {
     var k = kindOf(file);
+    nextHandle = (fileHandles && fileHandles.get(file)) || null;
     if (k === "img") { openImages([file]); return; }
     if (k === "xml") { confirmDiscard().then(function (ok) { if (ok) { setDirty(false); openEInvoice(file); } }); return; }
     if (k === "heic") { status("Fotky HEIC z iPhonu zatiaľ neviem otvoriť. V iPhone nastav Fotoaparát → Formáty → Najkompatibilnejší, alebo pošli fotku ako JPG.", true, 9000); return; }
     if (k === "olddoc") { status("Starý formát .doc neviem otvoriť. Vo Worde ho ulož ako .docx a skús znova.", true, 7000); return; }
+    if (k && nextHandle) addRecent(nextHandle, k);
     if (!k) { status("Tento typ súboru nepoznám. Otvor PDF, Word (.docx) alebo Excel (.xlsx, .xls, .csv).", true, 6000); return; }
     confirmDiscard().then(function (ok) {
       if (!ok) return;
@@ -1538,6 +1689,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     docs.forEach(function (d) { try { d.pdf.destroy(); } catch (e) {} });
     docs = []; pages = []; thumbCache = {}; textCache = {}; undoStack = []; watermark = null; pdfModified = false;
     grid.innerHTML = ""; editPane.innerHTML = ""; selObj = null; hidePop();
+    findCache = {}; closeFind();
   }
   function markModified() { pdfModified = true; setDirty(true); }
   function snapshot() {
@@ -1626,6 +1778,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   function openImages(list) {
     var files = Array.prototype.slice.call(list || []);
     if (!files.length) return;
+    saveHandle = null;
     confirmDiscard().then(function (ok) {
       if (!ok) return;
       setDirty(false);
@@ -1684,6 +1837,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
 
   function openPdf(file) {
+    takeHandle();
     var token = ++loadToken;
     status("Otváram " + file.name + "…");
     closePdf(); token = loadToken;
@@ -1720,6 +1874,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     $("toolsPdf").hidden = v !== "pages";
     $("toolsEdit").hidden = v !== "edit";
     $("hintRow").hidden = v !== "edit";
+    if (window.ptZoomSync) window.ptZoomSync();
     hidePop();
     refreshPdfViews();
   }
@@ -1988,6 +2143,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       drawOverlay(i);
       io.observe(wrap);
     });
+    if (find && find.q) runFind(false);
   }
   function renderEditPage(i) {
     var e = pages[i]; if (!e) return;
@@ -2142,7 +2298,72 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   });
   $("undoBtn").addEventListener("click", undo);
   $("delObjBtn").addEventListener("click", deleteSelected);
-  $("zoomSel").addEventListener("change", function () { zoom = $("zoomSel").value; buildEditor(); });
+  $("zoomSel").addEventListener("change", function () { zoom = $("zoomSel").value; buildEditor(); if (window.ptZoomSync) window.ptZoomSync(); });
+  /* ---------- lupa − 100 % + (všade) ---------- */
+  (function () {
+    var LV = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+    var z = { tiles: 1, doc: 1, sheet: 1, notes: 1 };
+    try { var sv = JSON.parse(load("pt-zoom") || "{}"); Object.keys(z).forEach(function (k) { if (sv[k] >= 0.5 && sv[k] <= 3) z[k] = sv[k]; }); } catch (e) {}
+    function kind() {
+      if (mode === "pdf") return pdfView === "edit" ? "pdf" : "tiles";
+      return mode === "doc" || mode === "sheet" || mode === "notes" ? mode : null;
+    }
+    function cur(k) { return k === "pdf" ? (zoom === "fit" ? null : +zoom) : z[k]; }
+    function apply() {
+      grid.style.setProperty("--tz", z.tiles);
+      $("editor").style.zoom = z.doc === 1 ? "" : z.doc;
+      $("sheetWrap").style.zoom = z.sheet === 1 ? "" : z.sheet;
+      $("nbText").style.zoom = z.notes === 1 ? "" : z.notes;
+    }
+    function sync() {
+      var k = kind();
+      $("zoomBar").hidden = !k;
+      if (!k) return;
+      var v = cur(k);
+      $("zoomPct").textContent = v == null ? "Na šírku" : Math.round(v * 100) + " %";
+      $("zoomPct").title = k === "pdf" ? "Prispôsobiť na šírku" : "Späť na 100 % (Ctrl a 0)";
+    }
+    function set(k, v) {
+      if (k === "pdf") {
+        if (v == null) zoom = "fit";
+        else {
+          zoom = String(v);
+          if (![].some.call($("zoomSel").options, function (o) { return o.value === zoom; })) { var o = document.createElement("option"); o.value = zoom; o.textContent = Math.round(v * 100) + " %"; $("zoomSel").appendChild(o); }
+        }
+        $("zoomSel").value = zoom; buildEditor();
+      } else { z[k] = v; apply(); store("pt-zoom", JSON.stringify(z)); }
+      sync();
+    }
+    function step(d) {
+      var k = kind(); if (!k) return;
+      var v = cur(k);
+      if (v == null) { var ep = editPane.querySelector(".epage canvas"), first = pages[0]; v = ep && first ? ep.clientWidth / Math.max(1, viewportFor(first, 1).width) : 1; }
+      var nv = d > 0 ? LV.filter(function (x) { return x > v + 0.01; })[0] : LV.filter(function (x) { return x < v - 0.01; }).pop();
+      if (nv) set(k, nv);
+    }
+    $("zoomIn").addEventListener("click", function () { step(1); });
+    $("zoomOut").addEventListener("click", function () { step(-1); });
+    $("zoomPct").addEventListener("click", function () { var k = kind(); if (k) set(k, k === "pdf" ? null : 1); });
+    window.addEventListener("wheel", function (e) {
+      if (!(e.ctrlKey || e.metaKey) || !kind()) return;
+      e.preventDefault(); step(e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+    document.addEventListener("keydown", function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !kind()) return;
+      if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") { e.preventDefault(); step(1); }
+      else if (e.key === "-" || e.code === "NumpadSubtract") { e.preventDefault(); step(-1); }
+      else if (e.key === "0" || e.code === "Numpad0") { e.preventDefault(); var k = kind(); set(k, k === "pdf" ? null : 1); }
+    });
+    // dvojklik na stranu v náhľade = otvorí ju zväčšenú
+    grid.addEventListener("dblclick", function (e) {
+      var p = e.target.closest && e.target.closest(".page"); if (!p || e.target.closest(".ptools")) return;
+      var i = +p.dataset.i;
+      setPdfView("edit");
+      setTimeout(function () { var t = editPane.querySelector('.epage[data-i="' + i + '"]'); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }, 300);
+    });
+    apply();
+    window.ptZoomSync = sync;
+  })();
   window.addEventListener("resize", function () {
     if (mode === "pdf" && pdfView === "edit" && zoom === "fit") { clearTimeout(window.__rz); window.__rz = setTimeout(buildEditor, 250); }
   });
@@ -2574,6 +2795,143 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     watermark = { text: t, size: Math.max(10, +$("wmSize").value || 72), op: Math.min(1, Math.max(0.05, (+$("wmOp").value || 20) / 100)), c: $("wmColor").value };
     $("wmBack").hidden = true; markModified(); refreshPdfViews();
   };
+
+  /* ---------- hľadanie v PDF ---------- */
+  var findCache = {}, find = { q: "", hits: [], cur: -1, token: 0 };
+  function foldStr(s) { return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function pageTextForFind(i) {
+    var e = pages[i];
+    if (!e || e.d < 0) return Promise.resolve({ items: [], chars: "", map: [] });
+    var key = e.d + ":" + e.n;
+    if (findCache[key]) return Promise.resolve(findCache[key]);
+    return docs[e.d].pdf.getPage(e.n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+      var items = [], chars = "", map = [];
+      tc.items.forEach(function (it) {
+        if (!it.str || !it.transform) return;
+        var k = items.length, s = it.str;
+        items.push({ str: s, t: it.transform, w: it.width || 0 });
+        for (var c = 0; c < s.length; c++) {
+          if (/\s/.test(s[c])) continue;
+          var f = foldStr(s[c]);
+          for (var j = 0; j < f.length; j++) { chars += f[j]; map.push(k * 100000 + c); }
+        }
+      });
+      return (findCache[key] = { items: items, chars: chars, map: map });
+    });
+  }
+  // obdĺžnik znakov a..b (bez b) jednej položky textu na obrazovke strany i
+  function hitRect(vp, it, a, b) {
+    var t = it.t, size = Math.hypot(t[2], t[3]) || Math.hypot(t[0], t[1]) || 10;
+    var dl = Math.hypot(t[0], t[1]) || 1, dx = t[0] / dl, dy = t[1] / dl, ux = t[2] / size, uy = t[3] / size;
+    var L = it.str.length || 1, w = it.w;
+    var x0 = t[4] + dx * w * a / L, y0 = t[5] + dy * w * a / L, x1 = t[4] + dx * w * b / L, y1 = t[5] + dy * w * b / L;
+    var pts = [[x0 - ux * size * .25, y0 - uy * size * .25], [x1 - ux * size * .25, y1 - uy * size * .25], [x0 + ux * size * .9, y0 + uy * size * .9], [x1 + ux * size * .9, y1 + uy * size * .9]]
+      .map(function (p) { return vp.convertToViewportPoint(p[0], p[1]); });
+    var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var l = Math.min.apply(null, xs), tp = Math.min.apply(null, ys);
+    return { x: l, y: tp, w: Math.max.apply(null, xs) - l, h: Math.max.apply(null, ys) - tp };
+  }
+  function runFind(jump) {
+    var q = foldStr(find.q).replace(/\s+/g, ""), tok = ++find.token, prevCur = find.cur;
+    if (!q) { find.hits = []; find.cur = -1; drawHits(); showFindCount(); return Promise.resolve(); }
+    var hits = [], anyText = false, i = 0;
+    showFindCount("Hľadám…");
+    return (function next() {
+      if (tok !== find.token) return;
+      if (i >= pages.length) {
+        find.hits = hits; find.noText = !anyText;
+        find.cur = hits.length ? (jump ? 0 : Math.min(Math.max(prevCur, 0), hits.length - 1)) : -1;
+        if (hits.length && pdfView !== "edit") { find.pendingJump = true; setPdfView("edit"); return; }   // veľké strany, aby bolo nájdené vidieť
+        drawHits(); showFindCount();
+        if ((jump || find.pendingJump) && hits.length) { find.pendingJump = false; setTimeout(scrollToHit, 60); }
+        return;
+      }
+      var pi = i++;
+      return pageTextForFind(pi).then(function (pt) {
+        if (pt.chars) anyText = true;
+        var from = 0, at;
+        while ((at = pt.chars.indexOf(q, from)) >= 0) {
+          var segs = [], last = null;
+          for (var c = at; c < at + q.length; c++) {
+            var m = pt.map[c], k = Math.floor(m / 100000), ch = m % 100000;
+            if (last && last.k === k && ch <= last.b) last.b = ch + 1;
+            else { last = { k: k, a: ch, b: ch + 1 }; segs.push(last); }
+          }
+          hits.push({ i: pi, segs: segs });
+          from = at + q.length;
+        }
+      }).catch(function () {}).then(next);
+    })();
+  }
+  function drawHits() {
+    editPane.querySelectorAll(".hits").forEach(function (h) { h.remove(); });
+    if (!find.hits.length || pdfView !== "edit") return;
+    var byPage = {};
+    find.hits.forEach(function (h, n) { (byPage[h.i] = byPage[h.i] || []).push(n); });
+    Object.keys(byPage).forEach(function (pi) {
+      var wrap = editPane.querySelector('.epage[data-i="' + pi + '"]'); if (!wrap) return;
+      var e = pages[pi], pt = findCache[e.d + ":" + e.n]; if (!pt) return;
+      var vp = vpOf(+pi), layer = document.createElement("div");
+      layer.className = "hits";
+      byPage[pi].forEach(function (n) {
+        find.hits[n].segs.forEach(function (sg) {
+          var r = hitRect(vp, pt.items[sg.k], sg.a, sg.b), el = document.createElement("i");
+          el.style.left = r.x + "px"; el.style.top = r.y + "px"; el.style.width = r.w + "px"; el.style.height = r.h + "px";
+          el.dataset.n = n; if (n === find.cur) el.className = "cur";
+          layer.appendChild(el);
+        });
+      });
+      wrap.insertBefore(layer, wrap.querySelector("svg"));
+    });
+  }
+  function showFindCount(msg) {
+    var el = $("findCount"), n = find.hits.length;
+    el.classList.toggle("none", !msg && !!find.q.trim() && !n);
+    el.textContent = msg || (!find.q.trim() ? "" : n ? (find.cur + 1) + " z " + n :
+      find.noText ? "Tento PDF je asi sken (obrázok), text sa v ňom hľadať nedá." : "Nenašlo sa");
+    $("findPrev").disabled = $("findNext").disabled = n < 2;
+  }
+  function scrollToHit() {
+    var el = editPane.querySelector('.hits i[data-n="' + find.cur + '"]');
+    if (el) el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  }
+  function stepFind(d) {
+    var n = find.hits.length; if (!n) return;
+    find.cur = (find.cur + d + n) % n;
+    editPane.querySelectorAll(".hits i").forEach(function (el) { el.classList.toggle("cur", +el.dataset.n === find.cur); });
+    showFindCount(); scrollToHit();
+  }
+  function openFind() {
+    if (mode !== "pdf") return;
+    $("findBar").hidden = false;
+    var q = $("findQ"); q.focus(); q.select();
+  }
+  function closeFind() {
+    if (!$("findBar") || !find) return;
+    find.token++; find.q = ""; find.hits = []; find.cur = -1;
+    $("findQ").value = ""; $("findBar").hidden = true; showFindCount();
+    editPane.querySelectorAll(".hits").forEach(function (h) { h.remove(); });
+  }
+  document.querySelectorAll("[data-find]").forEach(function (b) { b.addEventListener("click", openFind); });
+  var findTimer = null;
+  $("findQ").addEventListener("input", function () {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(function () { find.q = $("findQ").value; runFind(true); }, 250);
+  });
+  $("findQ").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (find.q !== $("findQ").value) { clearTimeout(findTimer); find.q = $("findQ").value; runFind(true); }
+      else stepFind(ev.shiftKey ? -1 : 1);
+    } else if (ev.key === "Escape") { ev.preventDefault(); closeFind(); }
+  });
+  $("findNext").addEventListener("click", function () { stepFind(1); });
+  $("findPrev").addEventListener("click", function () { stepFind(-1); });
+  $("findClose").addEventListener("click", closeFind);
+  document.addEventListener("keydown", function (ev) {
+    if (mode === "pdf" && (ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "f") { ev.preventDefault(); openFind(); }
+    else if (mode === "pdf" && ev.key === "F3") { ev.preventDefault(); if ($("findBar").hidden) openFind(); else stepFind(ev.shiftKey ? -1 : 1); }
+  });
 
   document.addEventListener("keydown", function (ev) {
     if (mode !== "pdf" || pdfView !== "edit") return;
@@ -3089,6 +3447,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   })();
 
   function openEInvoice(file, textIn) {
+    saveHandle = null;
     status("Otváram e-faktúru…");
     (textIn != null ? Promise.resolve(textIn) : file.text()).then(function (text) {
       var v = EI.parse(text);
@@ -3279,10 +3638,11 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     setMode("doc", name);
     setTimeout(function () { editor.focus(); }, 30);
   }
-  function newDoc() { showDoc("<p><br></p>", "Nový dokument.docx"); }
+  function newDoc() { saveHandle = null; showDoc("<p><br></p>", "Nový dokument.docx"); }
   try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
 
   function openDocx(file) {
+    takeHandle();
     status("Otváram " + file.name + "…");
     var buf;
     file.arrayBuffer().then(function (ab) {
@@ -3794,11 +4154,13 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   function curSheet() { return book.sheets[book.active]; }
 
   function newSheet() {
-    book = { name: "Nová tabuľka.xlsx", sheets: [blankSheet("Hárok1", 30, 8)], active: 0 };
+    saveHandle = null;
+    book = { name: "Nová tabuľka.xlsx", sheets: [blankSheet("Hárok1", 50, 14)], active: 0 };
     showSheet();
   }
 
   function openSheet(file) {
+    takeHandle();
     status("Otváram " + file.name + "…");
     Promise.all([file.arrayBuffer(), loadLib("lib-xlsx", "XLSX")]).then(function (r) {
       var X = r[1], data = new Uint8Array(r[0]), sheets;
@@ -3808,7 +4170,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
         var styles = /\.(xlsx|xlsm)$/i.test(file.name) ? readXlsxStyles(X, data) : {};
         sheets = wb.SheetNames.map(function (sn) { return importSheet(X, wb.Sheets[sn], sn, styles[sn] || {}); });
       }
-      book = { name: file.name.replace(/\.(xls|csv|ods|xlsm)$/i, ".xlsx"), sheets: sheets.length ? sheets : [blankSheet("Hárok1", 30, 8)], active: 0 };
+      book = { name: file.name.replace(/\.(xls|csv|ods|xlsm)$/i, ".xlsx"), sheets: sheets.length ? sheets : [blankSheet("Hárok1", 50, 14)], active: 0 };
       showSheet();
       status("Tabuľka je otvorená. Môžeš písať do buniek.", false, 3500);
     }).catch(function (e) {
@@ -4078,7 +4440,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
   function switchSheet(i) { book.active = i; active = { r: 0, c: 0 }; var s2 = $("sheetSel"); s2.innerHTML = ""; book.sheets.forEach(function (x, j) { var o = document.createElement("option"); o.value = j; o.textContent = x.name; s2.appendChild(o); }); s2.value = i; renderSheet(); setDirty(true); autosaveSheet(); }
   function uniqueSheetName(base) { var n = base, i = 2; while (book.sheets.some(function (x) { return x.name === n; })) n = base.slice(0, 26) + " (" + (i++) + ")"; return n; }
-  $("addSheetBtn").addEventListener("click", function () { book.sheets.push(blankSheet(uniqueSheetName("Hárok" + (book.sheets.length + 1)), 30, 8)); switchSheet(book.sheets.length - 1); });
+  $("addSheetBtn").addEventListener("click", function () { book.sheets.push(blankSheet(uniqueSheetName("Hárok" + (book.sheets.length + 1)), 50, 14)); switchSheet(book.sheets.length - 1); });
   $("dupSheetBtn").addEventListener("click", function () {
     var src = curSheet(), copy = JSON.parse(JSON.stringify({ cells: src.cells, bold: src.bold, fmt: src.fmt, style: src.style, merges: src.merges, colW: src.colW, rowH: src.rowH }));
     copy.name = uniqueSheetName(src.name); copy.cache = [];
@@ -4101,7 +4463,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   }
   // šírky stĺpcov: zo súboru, inak podľa najdlhšieho textu
   function columnWidths(sh, cols) {
-    var narrow = window.matchMedia && matchMedia("(max-width: 640px)").matches, def = narrow ? 84 : 100;
+    var narrow = window.matchMedia && matchMedia("(max-width: 640px)").matches, def = narrow ? 72 : 80;
     var inMerge = {};
     sh.merges.forEach(function (m) { if (m.c2 > m.c) for (var r = m.r; r <= m.r2; r++) inMerge[r + "," + m.c] = 1; });
     var out = [], lim = Math.min(sh.cells.length, 300);
@@ -4976,15 +5338,37 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
 
   /* ---------- uloženie ---------- */
   function plainName(n) { return n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .()-]+/g, "_"); }
-  $("saveBtn").addEventListener("click", function () {
-    if (mode === "notes") { saveNoteTxt(); return; }
+  function writeHandle(h, blob) {
+    var ok = h.queryPermission ? h.queryPermission({ mode: "readwrite" }).then(function (p) { return p === "granted" || h.requestPermission({ mode: "readwrite" }).then(function (q) { return q === "granted"; }); }) : Promise.resolve(true);
+    return ok.then(function (yes) {
+      if (!yes) { var e = new Error("perm"); e.name = "NotAllowedError"; throw e; }
+      return h.createWritable().then(function (w) { return w.write(blob).then(function () { return w.close(); }); });
+    });
+  }
+  $("saveBtn").addEventListener("click", function () { doSave(false); });
+  $("saveAsBtn").addEventListener("click", function () { doSave(true); });
+  $("autoSave").checked = autoOn();
+  $("autoSave").addEventListener("change", function () {
+    store("pt-autosave", this.checked ? "1" : "0");
+    if (!this.checked) { clearTimeout(autoT); status("Automatické ukladanie je vypnuté. Ukladaj tlačidlom Uložiť.", false, 4000); return; }
+    var has = mode === "notes" ? !!(curNote && noteHandles[curNote.id]) : !!saveHandle;
+    if (has) { status("Automatické ukladanie je zapnuté. Každá zmena sa uloží sama.", false, 4000); if (mode === "notes") autoNote(); else if (dirty) doSave(false, true); }
+    else { status("Automatické ukladanie je zapnuté. Najprv vyber, kam sa má súbor uložiť.", false, 5000); doSave(true); }
+  });
+  function doSave(asNew, quiet) {
+    if (mode === "notes") { saveNoteTxt(asNew); return; }
     if (mode !== "doc" && mode !== "sheet" && mode !== "pdf") return;
     if (mode === "pdf") commitTextEditor();
     var isDoc = mode === "doc", isPdf = mode === "pdf";
-    var name = isPdf ? baseName(pdfName) + (pdfModified ? "-upravene" : "") + ".pdf" : isDoc ? baseName(docName) + ".docx" : baseName(book.name) + ".xlsx";
-    var make = isPdf ? function () { return currentPdfBytes(false).then(function (b) { return new Blob([b], { type: "application/pdf" }); }); } : isDoc ? exportDocx : exportXlsx;
+    var fp0 = fileParts(), name = fp0.name, make = fp0.make;
     var key = isDoc ? DOC_KEY : SHEET_KEY;
-    function done(msg) { ptUse("ulozenie-" + (isPdf ? "pdf" : isDoc ? "word" : "excel")); clearTimeout(autosaveT); clearTimeout(sheetT); setDirty(false); if (!isPdf) store(key, null); status(msg, false, 5000); }
+    var seq0 = editSeq;
+    function done(msg) {
+      if (!quiet) ptUse("ulozenie-" + (isPdf ? "pdf" : isDoc ? "word" : "excel"));
+      if (editSeq !== seq0) { scheduleAuto(); return; }   // počas ukladania pribudla zmena – uloží sa o chvíľu znova
+      clearTimeout(autosaveT); clearTimeout(sheetT); setDirty(false); if (!isPdf) store(key, null);
+      status(quiet ? "Uložené automaticky ✓" : msg, false, quiet ? 1500 : 5000);
+    }
     function fail(e) { console.error(e); status(isPdf ? pdfError(e) : "Uloženie sa nepodarilo.", true, 7000); }
     function fallback() {
       status("Ukladám…");
@@ -4993,6 +5377,20 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
         saveBlob(blob, n);
         done("Uložené ako " + n + ". Nájdeš ho v Stiahnutých súboroch.");
       }).catch(fail);
+    }
+    var ext = isPdf ? ".pdf" : isDoc ? ".docx" : ".xlsx";
+    if (!asNew && saveHandle && saveHandle.name && saveHandle.name.toLowerCase().slice(-ext.length) === ext) {
+      var sh = saveHandle;
+      if (!quiet) status("Ukladám…");
+      make().then(function (blob) { return writeHandle(sh, blob); }).then(function () {
+        if (isPdf) { pdfName = sh.name; pdfModified = false; $("fileName").textContent = pdfTitle(); }
+        done("Uložené do " + sh.name + ".");
+      }).catch(function (e) {
+        if (quiet) { status("Automatické uloženie sa nepodarilo. Klikni na Uložiť.", true, 6000); return; }
+        if (e && (e.name === "NotAllowedError" || e.name === "NotFoundError" || e.name === "InvalidStateError")) { saveHandle = null; doSave(true); return; }
+        fail(e);
+      });
+      return;
     }
     if (window.showSaveFilePicker) {
       var types = isPdf ? [{ description: "PDF dokument", accept: { "application/pdf": [".pdf"] } }] : isDoc
@@ -5005,19 +5403,243 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       }).then(function (blob) {
         return handle.createWritable().then(function (w) { return w.write(blob).then(function () { return w.close(); }); });
       }).then(function () {
-        if (isPdf) { pdfName = handle.name; $("fileName").textContent = pdfTitle(); }
+        saveHandle = handle; addRecent(handle, isPdf ? "pdf" : isDoc ? "doc" : "sheet");
+        if (isPdf) { pdfName = handle.name; pdfModified = false; $("fileName").textContent = pdfTitle(); }
         else { if (isDoc) docName = handle.name; else book.name = handle.name; $("fileName").textContent = handle.name; }
-        done("Uložené ako " + handle.name + ".");
+        done("Uložené ako " + handle.name + ". Ďalšie Uložiť už uloží rovno sem.");
       }).catch(function (e) {
         if (e && e.name === "AbortError") return;
         if (!handle) fallback(); else fail(e);
       });
     } else fallback();
-  });
+  }
   document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "s" && (mode === "doc" || mode === "sheet" || mode === "pdf" || mode === "notes")) { e.preventDefault(); doSave(true); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && (mode === "doc" || mode === "sheet" || mode === "pdf" || mode === "notes")) { e.preventDefault(); $("saveBtn").click(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && mode !== "start") { e.preventDefault(); $("printBtn").click(); }
   });
+
+
+  /* ---------- menu Súbor a Nedávne súbory (ako v Office) ---------- */
+  function fileParts() {
+    var isDoc = mode === "doc", isPdf = mode === "pdf";
+    return {
+      name: isPdf ? baseName(pdfName) + (pdfModified ? "-upravene" : "") + ".pdf" : isDoc ? baseName(docName) + ".docx" : baseName(book.name) + ".xlsx",
+      make: isPdf ? function () { return currentPdfBytes(false).then(function (b) { return new Blob([b], { type: "application/pdf" }); }); } : isDoc ? exportDocx : exportXlsx
+    };
+  }
+  var RK = { pdf: "pdf", img: "pdf", xml: "pdf", doc: "word", sheet: "excel" };
+  var rdbP = null, recents = [];
+  function rdb() {
+    if (!rdbP) rdbP = new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error("no idb")); return; }
+      var r = indexedDB.open("pt-recent", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("files", { keyPath: "id" }); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+    return rdbP;
+  }
+  function rTx(fn) {
+    return rdb().then(function (db) { return new Promise(function (res) {
+      var tx = db.transaction("files", "readwrite"), out = fn(tx.objectStore("files"));
+      tx.oncomplete = function () { res(out && out.result); }; tx.onerror = tx.onabort = function () { res(null); };
+    }); }).catch(function () { return null; });
+  }
+  function rAll() { return rTx(function (st) { return st.getAll(); }).then(function (l) { return l || []; }); }
+  function rDel(id) { return rTx(function (st) { st.delete(id); }); }
+  function addRecent(h, k) {
+    if (!h || !h.name || !h.getFile) return;
+    rAll().then(function (list) {
+      return Promise.all(list.map(function (x) { return x.h && x.h.isSameEntry ? x.h.isSameEntry(h).catch(function () { return false; }) : false; })).then(function (same) {
+        var dup = list.filter(function (x, i) { return same[i]; }), rest = list.filter(function (x, i) { return !same[i]; });
+        var id = dup.length ? dup[0].id : Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        rest.sort(function (a, b) { return b.t - a.t; });
+        var drop = dup.slice(1).concat(rest.slice(24));
+        return rTx(function (st) { drop.forEach(function (x) { st.delete(x.id); }); st.put({ id: id, h: h, name: h.name, kind: k, t: Date.now() }); });
+      });
+    }).then(renderRecents);
+  }
+  function kindIco(k, n) {
+    var e = (n || "").toLowerCase().split(".").pop();
+    if (k === "doc") return ["W", "var(--word)"];
+    if (k === "sheet") return ["X", "var(--excel)"];
+    if (k === "img") return [e.toUpperCase().slice(0, 4), "#8e24aa"];
+    if (k === "xml") return ["XML", "#6d4c41"];
+    return ["PDF", "#c62828"];
+  }
+  function whenTxt(t) {
+    var d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+    var hm = d.toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return "dnes " + hm;
+    if (d.toDateString() === y.toDateString()) return "včera " + hm;
+    return d.toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" });
+  }
+  function renderRecents() {
+    return rAll().then(function (list) {
+      recents = list.filter(function (x) { return x.h && (!APP || RK[x.kind] === APP); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
+      document.querySelectorAll(".rlist").forEach(function (box) {
+        var max = box.closest("#recentStart") ? 8 : 20;
+        box.innerHTML = "";
+        recents.slice(0, max).forEach(function (x) {
+          var row = document.createElement("div"), ic = kindIco(x.kind, x.name);
+          row.className = "r-row";
+          row.innerHTML = '<button type="button" class="r-open"><span class="ico"></span><span class="nm"></span><span class="dt"></span></button><button type="button" class="r-del" title="Odstrániť zo zoznamu (súbor ostane v počítači)" aria-label="Odstrániť zo zoznamu">×</button>';
+          var ico = row.querySelector(".ico"); ico.textContent = ic[0]; ico.style.background = ic[1];
+          row.querySelector(".nm").textContent = x.name; row.querySelector(".r-open").title = "Otvoriť " + x.name;
+          row.querySelector(".dt").textContent = whenTxt(x.t);
+          row.querySelector(".r-open").addEventListener("click", function () { openRecent(x); });
+          row.querySelector(".r-del").addEventListener("click", function () { rDel(x.id).then(renderRecents); });
+          box.appendChild(row);
+        });
+      });
+      var has = recents.length > 0 && APP !== "notes";
+      document.querySelectorAll(".bs-rec").forEach(function (s) { s.hidden = !has; });
+      $("recentStart").hidden = !has;
+      $("bsNoRec").hidden = has || !fileHandles || APP === "notes";
+    });
+  }
+  function openRecent(x) {
+    var h = x.h;
+    var perm = h.queryPermission ? h.queryPermission({ mode: "read" }).then(function (s) { return s === "granted" || h.requestPermission({ mode: "read" }).then(function (q) { return q === "granted"; }); }) : Promise.resolve(true);
+    perm.then(function (ok) {
+      if (!ok) { status("Bez povolenia súbor neotvorím. Klikni znova a daj Povoliť.", true, 6000); return; }
+      return h.getFile().then(function (f) {
+        if (fileHandles) fileHandles.set(f, h);
+        closeBs(); openMany([f]);
+      });
+    }).catch(function () {
+      status("Súbor „" + x.name + "“ sa už nenašiel. Možno bol presunutý, premenovaný alebo zmazaný.", true, 7000);
+      rDel(x.id).then(renderRecents);
+    });
+  }
+
+  var bs = $("bs"), bsPane = "home";
+  function bsKind() { return mode === "start" ? (APP === "word" ? "doc" : APP === "excel" ? "sheet" : APP === "pdf" ? "pdf" : APP === "notes" ? "notes" : "") : mode; }
+  function openBs(pane) {
+    if (mode === "pdf") commitTextEditor();
+    if (mode === "notes") flushNote();
+    var k = bsKind();
+    bs.className = "bs" + (k ? " k-" + k : "");
+    var none = mode === "start";
+    bs.querySelectorAll("[data-bs]").forEach(function (b) {
+      var a = b.getAttribute("data-bs");
+      b.disabled = none && /^(info|save|saveas|print|share|export|close)$/.test(a);
+      if (a === "saveas") b.hidden = !window.showSaveFilePicker;
+    });
+    var hr = new Date().getHours();
+    $("bsHello").textContent = hr < 10 ? "Dobré ráno" : hr < 18 ? "Dobrý deň" : "Dobrý večer";
+    // karty Nové = tie isté, čo sú na úvodnej obrazovke tejto apky
+    bs.querySelectorAll(".bs-new").forEach(function (box) {
+      box.innerHTML = "";
+      document.querySelectorAll(".new-row .new-card").forEach(function (c) {
+        if (c.hidden) return;
+        var b = document.createElement("button"); b.type = "button"; b.className = "bs-card";
+        var ic = c.querySelector(".ico").cloneNode(true); b.appendChild(ic);
+        var t = document.createElement("span"); t.textContent = c.querySelector("b").textContent; b.appendChild(t);
+        b.addEventListener("click", function () { closeBs(); c.click(); });
+        box.appendChild(b);
+      });
+      if (!box.children.length && (APP === "notes" || mode === "notes")) {
+        var nb = document.createElement("button"); nb.type = "button"; nb.className = "bs-card";
+        nb.innerHTML = '<span class="ico" style="background:#e09a00">+</span><span>Nová poznámka</span>';
+        nb.addEventListener("click", function () { closeBs(); if (mode !== "notes") openNotes(); $("nbNew").click(); });
+        box.appendChild(nb);
+      }
+    });
+    renderRecents();
+    showPane(pane || (none ? "home" : "info"));
+    bs.hidden = false;
+    $("fileBtn").setAttribute("aria-expanded", "true");
+    setTimeout(function () { var on = bs.querySelector(".bs-nav .on"); if (on) { on.focus(); on.scrollIntoView({ block: "nearest", inline: "nearest" }); } }, 30);
+  }
+  function closeBs() { if (bs.hidden) return; bs.hidden = true; $("fileBtn").setAttribute("aria-expanded", "false"); }
+  function showPane(p) {
+    bsPane = p;
+    bs.querySelectorAll("[data-bs]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-bs") === p); });
+    bs.querySelectorAll(".bs-pane").forEach(function (x) { x.hidden = x.getAttribute("data-pane") !== p; });
+    if (p === "info") fillInfo();
+    if (p === "export") fillExport();
+  }
+  function fillInfo() {
+    var dl = $("bsInfo"); dl.innerHTML = "";
+    function row(a, b) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = a; dd.textContent = b; dl.appendChild(dt); dl.appendChild(dd); }
+    var notes = mode === "notes";
+    row("Názov", notes ? noteTitle(curNote) : $("fileName").textContent.split(" · ")[0]);
+    row("Typ", { pdf: "PDF dokument", doc: "Word dokument (.docx)", sheet: "Excel tabuľka (.xlsx)", notes: "Poznámka" }[mode] || "");
+    if (mode === "pdf" && $("count").textContent) row("Strany", $("count").textContent);
+    if (mode === "sheet" && book) row("Hárky", String(book.sheets.length));
+    if (notes && curNote) row("Dĺžka", curNote.text.length + " znakov");
+    var h = notes ? (curNote && noteHandles[curNote.id]) : saveHandle;
+    row("Uložiť uloží do", h ? h.name : notes ? "Poznámka sa ukladá sama v apke. Do súboru .txt ju uložíš cez Uložiť." : "Zatiaľ nikam. Prvé Uložiť sa opýta, kam a ako ho nazveš.");
+    if (!notes) row("Stav", dirty ? "Máš neuložené zmeny" : "Všetko je uložené");
+    if (!$("autoSaveWrap").hidden) row("Automatické ukladanie", $("autoSave").checked ? "Zapnuté – každá zmena sa uloží sama" : "Vypnuté");
+  }
+  function fillExport() {
+    var box = $("bsExport"); box.innerHTML = "";
+    function opt(ico, title, sub, fn) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "bs-big";
+      b.innerHTML = '<span class="ico"></span><span><b></b><small></small></span>';
+      b.querySelector(".ico").textContent = ico; b.querySelector("b").textContent = title; b.querySelector("small").textContent = sub;
+      b.addEventListener("click", function () { closeBs(); fn(); });
+      box.appendChild(b);
+    }
+    if (mode === "doc" || mode === "sheet" || mode === "notes") opt("PDF", "Uložiť ako PDF", "Na poslanie e-mailom alebo do úradu. Vyzerá všade rovnako.", function () { $("pdfOutBtn").click(); });
+    if (mode === "doc") opt("W", "Word dokument (.docx)", "Otvorí sa aj v Microsoft Worde.", function () { doSave(true); });
+    if (mode === "sheet") opt("X", "Excel tabuľka (.xlsx)", "Otvorí sa aj v Microsoft Exceli.", function () { doSave(true); });
+    if (mode === "notes") opt("TXT", "Textový súbor (.txt)", "Otvorí sa v každom počítači aj v Poznámkovom bloku Windows.", function () { doSave(true); });
+    if (mode === "pdf") {
+      opt("PDF", "Uložiť kópiu PDF", "Uloží PDF aj so všetkými úpravami pod novým názvom.", function () { doSave(true); });
+      opt("↓", "Zmenšiť PDF", "Menší súbor, ktorý prejde aj cez e-mail.", function () { $("shrinkBtn").click(); });
+      opt("✂", "Rozdeliť PDF", "Každá strana alebo vybrané strany ako samostatné PDF.", function () { $("splitBtn").click(); });
+    }
+  }
+  function shareNow() {
+    var fileP;
+    if (mode === "notes") {
+      flushNote();
+      if (!curNote || !curNote.text.trim()) { status("Poznámka je prázdna.", true, 4000); return; }
+      fileP = Promise.resolve(new File([txtBlob(curNote.text)], plainName(noteTitle(curNote).slice(0, 50)) + ".txt", { type: "text/plain" }));
+    } else {
+      var fp = fileParts(); status("Pripravujem súbor…");
+      fileP = fp.make().then(function (blob) { return new File([blob], plainName(fp.name), { type: blob.type }); });
+    }
+    fileP.then(function (f) {
+      status(null);
+      var can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) {}
+      if (can) return navigator.share({ files: [f], title: f.name }).then(function () { ptUse("zdielanie"); }).catch(function (e) {
+        if (e && e.name === "AbortError") return;
+        saveBlob(f, f.name); status("Súbor " + f.name + " som uložila do Stiahnutých. Prilož ho k e-mailu alebo správe.", false, 7000);
+      });
+      saveBlob(f, f.name); status("Súbor " + f.name + " som uložila do Stiahnutých. Prilož ho k e-mailu alebo správe.", false, 7000);
+    }).catch(function (e) { console.error(e); status("Súbor sa nepodarilo pripraviť.", true, 6000); });
+  }
+  function closeDoc() {
+    confirmDiscard().then(function (ok) {
+      if (!ok) return;
+      setDirty(false);
+      if (inTab) { parent.postMessage({ pt: "closeMe" }, "*"); return; }
+      if (mode === "notes") { openNotes(); return; }
+      closePdf(); setMode("start");
+    });
+  }
+  $("fileBtn").addEventListener("click", function () { openBs(); });
+  $("bsBack").addEventListener("click", closeBs);
+  bs.querySelectorAll("[data-bs]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var a = b.getAttribute("data-bs");
+      if (a === "save") { closeBs(); doSave(false); }
+      else if (a === "saveas") { closeBs(); doSave(true); }
+      else if (a === "print") { closeBs(); $("printBtn").click(); }
+      else if (a === "close") { closeBs(); closeDoc(); }
+      else showPane(a);
+    });
+  });
+  $("bsBrowse").addEventListener("click", function () { closeBs(); if (mode === "notes" || APP === "notes") $("nbOpen").click(); else pick(); });
+  $("bsShare").addEventListener("click", function () { closeBs(); shareNow(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !bs.hidden) { e.preventDefault(); closeBs(); $("fileBtn").focus(); }
+  });
+  renderRecents();
 
   /* ---------- rozpísaná práca ---------- */
   var resumeData = null;
@@ -5055,6 +5677,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     catch (e) { status("Poznámku sa nepodarilo uložiť. Pamäť prehliadača je asi plná.", true, 8000); return false; }
   }
   function noteTitle(n) {
+    if (n && n.title && n.title.trim()) return n.title.trim().slice(0, 80);
     var l = ((n && n.text) || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0];
     return l ? l.slice(0, 80) : "Prázdna poznámka";
   }
@@ -5068,14 +5691,15 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
   function renderNotes() {
     var q = fold($("nbSearch").value.trim()), list = $("nbList");
     notes.sort(function (a, b) { return b.t - a.t; });
-    var shown = notes.filter(function (n) { return !q || fold(n.text).indexOf(q) >= 0; });
+    var shown = notes.filter(function (n) { return !q || fold((n.title || "") + "\n" + n.text).indexOf(q) >= 0; });
     list.innerHTML = "";
     shown.forEach(function (n) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "nb-item" + (n === curNote ? " on" : "");
       var lines = n.text.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
       var t1 = document.createElement("b"); t1.textContent = noteTitle(n);
-      var t2 = document.createElement("span"); t2.textContent = whenText(n.t) + (lines[1] ? " · " + lines[1].slice(0, 80) : "");
+      var t2 = document.createElement("span"); var sub = n.title && n.title.trim() ? lines[0] : lines[1];
+      t2.textContent = whenText(n.t) + (sub ? " · " + sub.slice(0, 80) : "");
       b.appendChild(t1); b.appendChild(t2);
       b.addEventListener("click", function () { selectNote(n, true); });
       list.appendChild(b);
@@ -5094,7 +5718,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     tellShell();
   }
   function dropIfEmpty(n) {
-    if (n && !n.text.trim()) { var i = notes.indexOf(n); if (i >= 0) { notes.splice(i, 1); writeNotes(); } }
+    if (n && !n.text.trim() && !(n.title || "").trim()) { var i = notes.indexOf(n); if (i >= 0) { notes.splice(i, 1); writeNotes(); } }
   }
   function flushNote() {
     if (noteT) { clearTimeout(noteT); noteT = null; writeNotes(); }
@@ -5105,15 +5729,23 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     curNote = n;
     nbText.value = n ? n.text : "";
     nbText.disabled = !n;
-    $("nbSaved").textContent = n ? "Uložené " + whenText(n.t) : "";
+    nbName.value = n ? (n.title || "") : ""; nbName.disabled = !n;
+    savedMsg(n);
     $("viewNotes").classList.toggle("editing", !!(n && edit));
     $("toolsNotes").classList.toggle("editing", !!(n && edit));
     renderNotes(); showNoteTitle();
-    if (n && edit) nbText.focus();
+    if (n && edit) ((n.title || n.text) ? nbText : nbName).focus();
+  }
+  function savedMsg(n) {
+    var el = $("nbSaved"); el.textContent = "";
+    if (!n) return;
+    var ok = document.createElement("span"); ok.className = "ok"; ok.textContent = "✓ Uložené";
+    el.appendChild(ok);
+    el.appendChild(document.createTextNode(" " + whenText(n.t) + " – ukladá sa samo. Poznámku nájdeš vľavo v zozname. Do počítača ju uložíš tlačidlom Uložiť hore."));
   }
   function newNote() {
     flushNote();
-    if (curNote && !curNote.text.trim()) { selectNote(curNote, true); return; }
+    if (curNote && !curNote.text.trim() && !(curNote.title || "").trim()) { selectNote(curNote, true); return; }
     var n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: "", t: Date.now() };
     notes.unshift(n);
     $("nbSearch").value = "";
@@ -5131,17 +5763,61 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     if (mode === "notes") { flushNote(); dropIfEmpty(curNote); if (curNote && notes.indexOf(curNote) < 0) curNote = null; $("viewNotes").classList.remove("editing"); $("toolsNotes").classList.remove("editing"); renderNotes(); showNoteTitle(); return; }
     if (!dirty) go(); else confirmDiscard().then(function (ok) { if (ok) go(); });
   }
-  nbText.addEventListener("input", function () {
-    if (!curNote) return;
-    curNote.text = nbText.value; curNote.t = Date.now();
+  var nbName = $("nbName");
+  var noteAutoT = null;
+  function autoNote() {
+    clearTimeout(noteAutoT);
+    var n = curNote, h = n && noteHandles[n.id];
+    if (!autoOn() || !h) return;
+    noteAutoT = setTimeout(function () { if (n.text.trim()) writeHandle(h, txtBlob(n.text)).catch(function () { status("Automatické uloženie sa nepodarilo. Klikni na Uložiť.", true, 6000); }); }, 1500);
+  }
+  function noteChanged() {
+    autoNote();
     $("nbSaved").textContent = "Ukladám…";
     clearTimeout(noteT);
     noteT = setTimeout(function () {
       noteT = null;
-      if (writeNotes()) $("nbSaved").textContent = "Uložené " + whenText(curNote.t);
+      if (writeNotes()) savedMsg(curNote);
       renderNotes(); showNoteTitle();
     }, 400);
+  }
+  nbText.addEventListener("input", function () {
+    if (!curNote) return;
+    curNote.text = nbText.value; curNote.t = Date.now();
+    noteChanged();
   });
+  nbName.addEventListener("input", function () {
+    if (!curNote) return;
+    curNote.title = nbName.value; curNote.t = Date.now();
+    noteChanged();
+  });
+  nbName.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); nbText.focus(); } });
+  nbName.addEventListener("blur", flushNote);
+  $("nbOpen").addEventListener("click", function () {
+    if (window.showOpenFilePicker && fileHandles) {
+      window.showOpenFilePicker({ multiple: true, types: [{ description: "Textový súbor", accept: { "text/plain": [".txt"] } }] }).then(function (hs) {
+        return Promise.all(hs.map(function (h) { return h.getFile().then(function (f) { fileHandles.set(f, h); return f; }); }));
+      }).then(openNoteFiles).catch(function (e) { if (!e || e.name !== "AbortError") { $("nbFile").value = ""; $("nbFile").click(); } });
+      return;
+    }
+    $("nbFile").value = ""; $("nbFile").click();
+  });
+  $("nbFile").addEventListener("change", function () { openNoteFiles(Array.prototype.slice.call($("nbFile").files || [])); });
+  function openNoteFiles(fs) {
+    if (!fs.length) return;
+    flushNote(); dropIfEmpty(curNote);
+    Promise.all(fs.map(function (f) { return f.text().then(function (t) { return { f: f, t: t }; }); })).then(function (r) {
+      var last = null;
+      r.forEach(function (x, i) {
+        var n = { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), title: x.f.name.replace(/\.txt$/i, ""), text: x.t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), t: Date.now() + i };
+        notes.unshift(n); last = n;
+        var fh = fileHandles && fileHandles.get(x.f); if (fh) noteHandles[n.id] = fh;
+      });
+      writeNotes(); $("nbSearch").value = ""; curNote = null; selectNote(last, true);
+      status(r.length === 1 ? "Poznámka „" + noteTitle(last) + "“ je otvorená a uložená v zozname." : "Otvorila som " + r.length + " poznámky.", false, 5000);
+      ptUse("poznamka-otvorit");
+    }).catch(function () { status("Súbor sa nepodarilo otvoriť.", true, 5000); });
+  }
   nbText.addEventListener("blur", flushNote);
   window.addEventListener("pagehide", flushNote);
   document.addEventListener("visibilitychange", function () { if (document.hidden) flushNote(); });
@@ -5171,19 +5847,31 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     }
   });
   function txtBlob(s) { return new Blob(["﻿" + s.replace(/\r?\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }); }
-  function saveNoteTxt() {
+  var noteHandles = {};
+  function saveNoteTxt(asNew) {
     flushNote();
     if (!curNote || !curNote.text.trim()) { status("Poznámka je prázdna.", true, 4000); return; }
-    var n = plainName(noteTitle(curNote).slice(0, 50)) + ".txt";
-    saveBlob(txtBlob(curNote.text), n);
+    var n = plainName(noteTitle(curNote).slice(0, 50)) + ".txt", note = curNote, blob = txtBlob(curNote.text), h = noteHandles[note.id];
     ptUse("ulozenie-poznamky");
+    if (h && !asNew) {
+      writeHandle(h, blob).then(function () { status("Uložené do " + h.name + ".", false, 4000); })
+        .catch(function () { delete noteHandles[note.id]; saveNoteTxt(true); });
+      return;
+    }
+    if (window.showSaveFilePicker) {
+      window.showSaveFilePicker({ suggestedName: n, types: [{ description: "Textový súbor", accept: { "text/plain": [".txt"] } }] }).then(function (hh) {
+        return writeHandle(hh, blob).then(function () { noteHandles[note.id] = hh; status("Uložené ako " + hh.name + ". Ďalšie Uložiť už uloží rovno sem.", false, 5000); });
+      }).catch(function (e) { if (e && e.name === "AbortError") return; saveBlob(blob, n); status("Uložené ako " + n + ". Nájdeš ho v Stiahnutých súboroch.", false, 5000); });
+      return;
+    }
+    saveBlob(blob, n);
     status("Uložené ako " + n + ". Nájdeš ho v Stiahnutých súboroch.", false, 5000);
   }
   $("nbAll").addEventListener("click", function () {
     flushNote();
     var all = notes.filter(function (n) { return n.text.trim(); });
     if (!all.length) { status("Zatiaľ nemáš žiadne poznámky.", true, 4000); return; }
-    var s = all.map(function (n) { return "=== " + new Date(n.t).toLocaleString("sk-SK") + " ===\n" + n.text; }).join("\n\n");
+    var s = all.map(function (n) { return "=== " + (n.title && n.title.trim() ? n.title.trim() + " · " : "") + new Date(n.t).toLocaleString("sk-SK") + " ===\n" + n.text; }).join("\n\n");
     var name = "poznamky-" + new Date().toISOString().slice(0, 10) + ".txt";
     saveBlob(txtBlob(s), name);
     status("Všetky poznámky (" + all.length + ") som uložila do " + name + ".", false, 6000);
@@ -5198,17 +5886,18 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     notes = fresh; curNote = null;
     if (mine) {
       var f = fresh.filter(function (n) { return n.id === mine.id; })[0];
-      if (f) { if (editing && mine.t >= f.t) { f.text = mine.text; f.t = mine.t; } curNote = f; if (!editing) nbText.value = f.text; }
+      if (f) { if (editing && mine.t >= f.t) { f.text = mine.text; f.title = mine.title; f.t = mine.t; } curNote = f; if (!editing) { nbText.value = f.text; nbName.value = f.title || ""; } }
       else if (editing && mine.text.trim()) { notes.unshift(mine); curNote = mine; writeNotes(); }
     }
-    if (!curNote) { nbText.value = ""; }
+    if (!curNote) { nbText.value = ""; nbName.value = ""; }
     renderNotes(); showNoteTitle();
   });
   function prepareNotesPrint() {
     flushNote();
     if (!curNote || !curNote.text.trim()) return Promise.reject(new Error("empty"));
     var div = document.createElement("div"); div.className = "notes-print";
-    div.textContent = curNote.text;
+    if (curNote.title && curNote.title.trim()) { var h = document.createElement("h2"); h.textContent = curNote.title.trim(); h.style.cssText = "margin:0 0 12pt;font-size:16pt"; div.appendChild(h); }
+    div.appendChild(document.createTextNode(curNote.text));
     $("print-area").appendChild(div);
     return Promise.resolve("@page { size: A4; margin: 2cm; }");
   }
@@ -5297,7 +5986,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
       $("instOne").hidden = sa;
       $("instName").textContent = APP ? NAME[APP] : "Celá apka PDF Tlač (všetko v jednom)";
       var done = st.installed;
-      $("instSub").innerHTML = done ? '<span class="inst-done">Hotovo! Ikonu nájdeš na ploche a v menu Štart.</span>' : "Vlastná ikona na ploche, funguje aj bez internetu.";
+      $("instSub").innerHTML = done ? '<span class="inst-done">Hotovo! Teraz zavri toto okno a otvor apku ikonou na ploche. Potom klikni pravým na jej ikonu dole na paneli a vyber <b>Pripnúť na panel úloh</b>.</span>' : "Vlastná ikona na ploche, funguje aj bez internetu.";
       $("instBtn").textContent = done ? "Nainštalované ✓" : "Inštalovať";
       $("instBtn").disabled = done;
     }
@@ -5417,7 +6106,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     window.addEventListener("message", function (e) {
       var m = e.data;
       if (e.source !== parent || !m || typeof m !== "object") return;
-      if (m.pt === "open" && m.file) { pendingDirty = !!m.dirty; openAny(m.file); }
+      if (m.pt === "open" && m.file) { pendingDirty = !!m.dirty; if (m.handle && fileHandles) fileHandles.set(m.file, m.handle); openAny(m.file); }
       else if (m.pt === "new") {
         if (m.what === "doc") newDoc();
         else if (m.what === "notes") { openNotes(); if (m.noteId) { var nn = notes.filter(function (n) { return n.id === m.noteId; })[0]; if (nn) selectNote(nn, true); } }
@@ -5501,7 +6190,7 @@ html.pt-shell body > :not(#tabShell) { display: none !important; }
     var data = {
       hodnotenie: rateVal, text: $("rateText").value.trim(), email: $("rateMail").value.trim(),
       _subject: "PDF Tlač – hodnotenie " + rateVal + "/5", _template: "table", _captcha: "false",
-      verzia: "v27", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
+      verzia: "v28", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
     };
     window.ptTrack && window.ptTrack("hodnotenie-" + rateVal);
     function thanks() {
