@@ -248,6 +248,12 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .nb-item b { font: 700 15px/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-item span { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-item.on { border-color: #e09a00; box-shadow: inset 4px 0 0 #e09a00; }
+.nb-row { position: relative; }
+.nb-row .nb-item { padding-right: 46px; }
+.nb-trash { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); min-height: 34px; width: 34px; padding: 0; justify-content: center; border: 0; background: transparent; color: var(--muted); border-radius: 8px; }
+.nb-trash:hover:not(:disabled) { color: var(--danger); background: rgba(192, 57, 43, .1); }
+#nbDel { color: var(--danger); }
+#nbDel svg { vertical-align: -3px; margin-right: 4px; }
 .nb-empty { color: var(--muted); padding: 10px 4px; margin: 0; }
 .nb-ed { display: grid; gap: 6px; }
 #nbText { width: 100%; min-height: calc(100vh - 200px); resize: vertical; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 16px 18px; font: 16px/1.6 var(--font-body); box-shadow: var(--paper-shadow); }
@@ -656,7 +662,7 @@ button.filebtn { font-weight: 700; }
       <label for="nbSize">Písmo
         <select id="nbSize"><option value="14">Malé</option><option value="16" selected>Stredné</option><option value="19">Veľké</option><option value="23">Veľmi veľké</option></select>
       </label>
-      <button class="linkish" id="nbDel" type="button">Zmazať poznámku</button>
+      <button class="linkish" id="nbDel" type="button"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Zmazať poznámku</button>
       <button type="button" id="nbOpen" hidden title="Otvorí poznámku uloženú v počítači (.txt)">Otvoriť zo súboru</button>
       <input type="file" id="nbFile" accept=".txt,text/plain" multiple hidden>
       <button class="linkish" id="nbAll" type="button" title="Stiahne všetky poznámky do jedného súboru .txt">Zálohovať všetky</button>
@@ -5815,7 +5821,14 @@ button.filebtn { font-weight: 700; }
       t2.textContent = whenText(n.t) + (sub ? " · " + sub.slice(0, 80) : "");
       b.appendChild(t1); b.appendChild(t2);
       b.addEventListener("click", function () { selectNote(n, true); });
-      list.appendChild(b);
+      // kôš priamo pri poznámke – zmazanie jedným klikom (s možnosťou Vrátiť späť)
+      var row = document.createElement("div"); row.className = "nb-row";
+      var del = document.createElement("button"); del.type = "button"; del.className = "nb-trash";
+      del.title = "Zmazať poznámku"; del.setAttribute("aria-label", "Zmazať poznámku „" + noteTitle(n) + "“");
+      del.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      del.addEventListener("click", function (ev) { ev.stopPropagation(); if (curNote !== n) { flushNote(); curNote = null; selectNote(n, false); } $("nbDel").click(); });
+      row.appendChild(b); row.appendChild(del);
+      list.appendChild(row);
     });
     if (!shown.length) {
       var p = document.createElement("p"); p.className = "nb-empty";
@@ -5917,9 +5930,17 @@ button.filebtn { font-weight: 700; }
   });
   $("nbFile").addEventListener("change", function () { openNoteFiles(Array.prototype.slice.call($("nbFile").files || [])); });
   function openNoteFiles(fs) {
+    // do Poznámok patria len textové súbory; PDF, Word, Excel či fotky sem nepustíme (inak by vznikla poznámka plná znakov %PDF…)
+    var bad = fs.filter(function (f) { return !/\.(txt|text|md|csv|log)$/i.test(f.name || "") && !/^text\//.test(f.type || ""); });
+    if (bad.length) {
+      fs = fs.filter(function (f) { return bad.indexOf(f) < 0; });
+      status("„" + bad[0].name + "“ nie je textová poznámka. Poznámky otvoria len súbory .txt. PDF, Word a Excel otvor v apke PDF Tlač.", true, 8000);
+    }
     if (!fs.length) return;
     flushNote(); dropIfEmpty(curNote);
     Promise.all(fs.map(function (f) { return f.text().then(function (t) { return { f: f, t: t }; }); })).then(function (r) {
+      r = r.filter(function (x) { if (/^%PDF-|^PK\u0003\u0004/.test(x.t) || x.t.indexOf("\u0000") >= 0) { status("„" + x.f.name + "“ nie je textová poznámka. Poznámky otvoria len súbory .txt.", true, 8000); return false; } return true; });
+      if (!r.length) return;
       var last = null;
       r.forEach(function (x, i) {
         var n = { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), title: x.f.name.replace(/\.txt$/i, ""), text: x.t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), t: Date.now() + i };
