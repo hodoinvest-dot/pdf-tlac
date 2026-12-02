@@ -227,6 +227,11 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 #zoomBar button:hover { background: var(--bg); }
 #zoomBar #zoomPct { font-size: 13px; font-weight: 600; min-width: 64px; }
 @media print { #zoomBar { display: none !important; } }
+#zoomBar.inl { position: static; box-shadow: none; padding: 2px; gap: 0; background: var(--surface); }
+#zoomBar.inl::before { content: ""; width: 18px; height: 18px; margin: 0 2px 0 8px; background: currentColor; color: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M15.5 15.5L21 21' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M15.5 15.5L21 21' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+#toolsPdf #zoomBar.inl { margin-left: auto; }
+#toolsPdf #zoomBar.inl + .count { margin-left: 12px; }
+#toolsEdit #zoomSel { display: none; }
 .page { display: grid; gap: 8px; justify-items: center; cursor: pointer; user-select: none; }
 .sheet {
   position: relative; background: #fff; box-shadow: var(--paper-shadow); border-radius: 3px;
@@ -2461,8 +2466,13 @@ button.filebtn { font-weight: 700; }
     }
     function sync() {
       var k = kind();
-      $("zoomBar").hidden = !k;
+      var bar = $("zoomBar");
+      bar.hidden = !k;
       if (!k) return;
+      // lupa priamo v lište nástrojov (na mobile ostáva dole vpravo)
+      var row = !narrowMQ.matches && $({ tiles: "toolsPdf", pdf: "toolsEdit", doc: "toolsDoc", sheet: "toolsSheet", notes: "toolsNotes" }[k]);
+      if (row) { var c = row.querySelector(":scope > .count"); if (bar.parentNode !== row || bar.nextSibling !== c) row.insertBefore(bar, c); bar.classList.add("inl"); }
+      else if (bar.parentNode !== document.body) { document.body.appendChild(bar); bar.classList.remove("inl"); }
       var v = cur(k);
       $("zoomPct").textContent = v == null ? "Na šírku" : Math.round(v * 100) + " %";
       $("zoomPct").title = k === "pdf" ? "Prispôsobiť na šírku" : "Späť na 100 % (Ctrl a 0)";
@@ -2505,6 +2515,8 @@ button.filebtn { font-weight: 700; }
       setPdfView("edit");
       setTimeout(function () { var t = editPane.querySelector('.epage[data-i="' + i + '"]'); if (t) t.scrollIntoView({ block: "start", behavior: "smooth" }); }, 300);
     });
+    var narrowMQ = window.matchMedia("(max-width: 700px)");
+    if (narrowMQ.addEventListener) narrowMQ.addEventListener("change", sync);
     apply();
     window.ptZoomSync = sync;
   })();
