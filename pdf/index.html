@@ -5043,6 +5043,14 @@ button.filebtn { font-weight: 700; }
   var dragSel = null;
   wrapEl.addEventListener("pointerdown", function (e) {
     if (e.target.closest(".rz, .rzr")) return;
+    // pravý klik do označenej oblasti (bunka aj hlavička) výber nemení – menu potom platí pre celý výber
+    if (e.button === 2 && book) {
+      var hit = e.target.closest("td, th"), inSel = false;
+      if (hit && hit.tagName === "TD") { var hr = +hit.dataset.r, hc = +hit.dataset.c; inSel = hr >= sel.r1 && hr <= sel.r2 && hc >= sel.c1 && hc <= sel.c2; }
+      else if (hit && hit.dataset.col != null) { var cc = +hit.dataset.col; inSel = cc >= sel.c1 && cc <= sel.c2 && sel.r1 === 0 && sel.r2 >= tds.length - 1; }
+      else if (hit && hit.dataset.row != null) { var rr = +hit.dataset.row; inSel = rr >= sel.r1 && rr <= sel.r2 && sel.c1 === 0 && sel.c2 >= tds[0].length - 1; }
+      if (inSel) { e.preventDefault(); return; }
+    }
     var th = e.target.closest("th");
     if (th && book) {
       e.preventDefault();
@@ -5329,9 +5337,9 @@ button.filebtn { font-weight: 700; }
   function selRows() { return { at: sel.r1, n: sel.r2 - sel.r1 + 1 }; }
   function selCols() { return { at: sel.c1, n: sel.c2 - sel.c1 + 1 }; }
   function insRow(below) { var x = selRows(); var full = sel.c1 === 0 && sel.c2 >= tds[0].length - 1; structOp(true, below ? sel.r2 + 1 : x.at, full ? x.n : 1); }
-  function delRow() { var x = selRows(); structOp(true, x.at, -x.n); }
+  function delRow() { var x = selRows(); structOp(true, x.at, -x.n); status(x.n > 1 ? "Zmazané riadky " + (x.at + 1) + "–" + (x.at + x.n) + ". Ostatné sa posunuli hore. Späť: Ctrl+Z" : "Riadok " + (x.at + 1) + " je zmazaný. Späť: Ctrl+Z", false, 3500); }
   function insCol(right) { var x = selCols(); var full = sel.r1 === 0 && sel.r2 >= tds.length - 1; structOp(false, right ? sel.c2 + 1 : x.at, full ? x.n : 1); }
-  function delCol() { var x = selCols(); structOp(false, x.at, -x.n); }
+  function delCol() { var x = selCols(); structOp(false, x.at, -x.n); status(x.n > 1 ? "Zmazané stĺpce " + colName(x.at) + "–" + colName(x.at + x.n - 1) + ". Ďalšie stĺpce sa posunuli doľava. Späť: Ctrl+Z" : "Stĺpec " + colName(x.at) + " je zmazaný. Späť: Ctrl+Z", false, 3500); }
   $("xInsRow").addEventListener("click", function () { insRow(false); });
   $("xDelRow").addEventListener("click", delRow);
   $("xClearVal").addEventListener("mousedown", function (e) { e.preventDefault(); });
