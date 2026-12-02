@@ -165,6 +165,16 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .ctxmenu { position: fixed; z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.18); padding: 6px; display: grid; min-width: 210px; }
 .ctxmenu button { border: 0; background: none; text-align: left; justify-content: flex-start; padding: 8px 12px; min-height: 0; border-radius: 6px; font-size: 14px; }
 .ctxmenu button:hover { background: var(--accent-soft); }
+.bdmenu { min-width: 270px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.bdmenu .bm-h { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 12px 4px; text-transform: uppercase; letter-spacing: .03em; }
+.bdmenu button { display: flex; align-items: center; gap: 10px; }
+.bdmenu button svg { flex: none; }
+.bdmenu button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.bdmenu .bm-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; font-size: 14px; }
+.bdmenu .bm-row select { flex: 1; min-height: 34px; }
+.bdmenu .bm-row input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+.xdd .dd { font-size: 11px; margin-left: 4px; opacity: .7; }
+#sheetWrap.brd-mode td { cursor: crosshair; }
 .ctxmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .colorbtn { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 40px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; flex: none; gap: 1px !important; }
 .colorbtn .cb-a { font: 700 15px/1 var(--font-body); }
@@ -798,9 +808,15 @@ button.filebtn { font-weight: 700; }
       <button type="button" data-xa="left" title="Zarovnať vľavo" aria-label="Zarovnať vľavo"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 6h16M4 10h10M4 14h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button type="button" data-xa="center" title="Na stred" aria-label="Na stred"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button type="button" data-xa="right" title="Zarovnať vpravo" aria-label="Zarovnať vpravo"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 6h16M10 10h10M4 14h16M10 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button type="button" data-xv="top" title="Zarovnať hore" aria-label="Zarovnať hore"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 4h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></button>
+      <button type="button" data-xv="center" title="Zarovnať do stredu (zvislo)" aria-label="Zarovnať do stredu zvislo"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 10h8M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4h16M4 20h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".4"/></svg></button>
+      <button type="button" data-xv="bottom" title="Zarovnať dole" aria-label="Zarovnať dole"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 20h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 11h8M8 15h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></button>
+      <button type="button" id="xIndDec" title="Zmenšiť odsadenie" aria-label="Zmenšiť odsadenie"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M11 6h9M11 10h9M11 14h9M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 8 4 11l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="xIndInc" title="Zväčšiť odsadenie" aria-label="Zväčšiť odsadenie"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M11 6h9M11 10h9M11 14h9M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 8l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" id="xRotBtn" class="xdd" title="Otočenie textu" aria-label="Otočenie textu" aria-haspopup="menu"><svg width="18" height="18" viewBox="0 0 24 24"><text x="3" y="15" font-size="10" font-family="Arial" font-weight="700" fill="currentColor" transform="rotate(-35 8 12)">ab</text><path d="M14 20l6-6M20 14v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dd">▾</span></button>
       <button type="button" data-xs="wrap" title="Zalomiť text do viacerých riadkov">Zalomiť</button>
-      <button type="button" id="xMerge" title="Zlúčiť označené bunky (alebo zrušiť zlúčenie)">Zlúčiť</button>
-      <button type="button" data-xs="bd" title="Orámovať označené bunky">Orámovať</button>
+      <button type="button" id="xMerge" title="Zlúčiť a centrovať označené bunky (alebo zrušiť zlúčenie)">Zlúčiť a centrovať</button>
+      <button type="button" id="xBdBtn" class="xdd" title="Orámovanie označených buniek" aria-haspopup="menu"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1.5 2" opacity=".6"/><path d="M4 20h16" stroke="currentColor" stroke-width="2.4"/></svg>Orámovanie<span class="dd">▾</span></button>
       <span class="sep"></span>
       <select id="xNum" title="Formát čísla" aria-label="Formát čísla">
         <option value="">Všeobecný</option>
@@ -972,6 +988,8 @@ button.filebtn { font-weight: 700; }
   </section>
 </main>
 
+<div class="ctxmenu bdmenu" id="bdMenu" hidden role="menu"></div>
+<div class="ctxmenu bdmenu" id="rotMenu" hidden role="menu"></div>
 <div class="ctxmenu" id="xMenu" hidden role="menu">
   <button type="button" data-xm="copy">Kopírovať</button>
   <button type="button" data-xm="cut">Vystrihnúť</button>
@@ -4405,7 +4423,7 @@ button.filebtn { font-weight: 700; }
     Object.keys(st).forEach(function (k) {
       var a = k.split(","); if (+a[0] >= sh.cells.length || +a[1] >= sh.cells[0].length) return;
       var x = st[k]; if (x.b) sh.bold[k] = 1;
-      var y = {}; ["i", "sz", "al", "va", "wrap", "fill", "color", "u", "bd"].forEach(function (p) { if (x[p]) y[p] = x[p]; });
+      var y = {}; ["i", "sz", "al", "va", "wrap", "fill", "color", "u", "bd", "bx", "ind", "rot"].forEach(function (p) { if (x[p]) y[p] = x[p]; });
       if (Object.keys(y).length) sh.style[k] = y;
     });
     return sh;
@@ -4435,7 +4453,14 @@ button.filebtn { font-weight: 700; }
         return rgb(one(pf, "fgColor"));
       });
       var borders = els(one(styles, "borders"), "border").map(function (b) {
-        return ["left", "right", "top", "bottom"].filter(function (side) { var n = one(b, side); return n && n.getAttribute("style") && n.getAttribute("style") !== "none"; }).length >= 2;
+        var bx = {}, any = false;
+        [["left", "l"], ["right", "r"], ["top", "t"], ["bottom", "b"]].forEach(function (sd) {
+          var n = null; for (var ch = b.firstElementChild; ch; ch = ch.nextElementSibling) if (ch.localName === sd[0]) { n = ch; break; }
+          var stl = n && n.getAttribute("style"); if (!stl || stl === "none") return;
+          var map = { thin: "thin", hair: "thin", medium: "medium", thick: "thick", dashed: "dashed", mediumDashed: "mediumDashed", dashDot: "dashed", mediumDashDot: "mediumDashed", dashDotDot: "dashed", mediumDashDotDot: "mediumDashed", slantDashDot: "mediumDashed", dotted: "dotted", double: "double" };
+          bx[sd[1]] = (map[stl] || "thin") + "|" + (rgb(one(n, "color")) || "#000000"); any = true;
+        });
+        return any ? bx : null;
       });
       var xfs = els(one(styles, "cellXfs"), "xf").map(function (x) {
         var f = fonts[+x.getAttribute("fontId") || 0] || {}, al = one(x, "alignment"), o = {};
@@ -4448,7 +4473,8 @@ button.filebtn { font-weight: 700; }
           var v = al.getAttribute("vertical"); if (v) o.va = v;
           if (al.getAttribute("wrapText") === "1" || al.getAttribute("wrapText") === "true") o.wrap = 1;
         }
-        var bd = borders[+x.getAttribute("borderId") || 0]; if (bd) o.bd = 1;
+        var bd = borders[+x.getAttribute("borderId") || 0]; if (bd) o.bx = bd;
+        if (al) { var ind = +al.getAttribute("indent") || 0; if (ind) o.ind = Math.min(15, ind); var tr = +al.getAttribute("textRotation") || 0; if (tr === 255) o.rot = "v"; else if (tr === 90) o.rot = "up"; else if (tr === 180) o.rot = "down"; }
         return o;
       });
       var targets = {};
@@ -4661,6 +4687,27 @@ button.filebtn { font-weight: 700; }
     } finally { memo = null; }
     return out;
   }
+  // ---- orámovanie: každá bunka môže mať vlastnú čiaru hore/dole/vľavo/vpravo (štýl|farba) ----
+  var BD_CSS = { thin: "1px solid", hair: "1px solid", medium: "2px solid", thick: "3px solid", dashed: "1px dashed", mediumDashed: "2px dashed", dotted: "1px dotted", double: "3px double" };
+  function bdParts(spec) { var a = String(spec).split("|"); return { s: BD_CSS[a[0]] ? a[0] : "thin", c: a[1] || "#000000" }; }
+  function bdCss(spec) { var p = bdParts(spec); return BD_CSS[p.s] + " " + p.c; }
+  function bdW(spec) { var s = bdParts(spec).s; return s === "medium" || s === "mediumDashed" ? 2 : s === "thick" ? 3 : 1; }
+  function bdCol(spec) { return bdParts(spec).c; }
+  function bdSide(st, side) { if (!st) return ""; if (st.bx && st.bx[side]) return st.bx[side]; return st.bd ? "thin|#222222" : ""; }
+  function effBorders(sh, k) {
+    var a = k.split(","), r = +a[0], c = +a[1], S = sh.style, me = S[k];
+    var up = r > 0 ? S[(r - 1) + "," + c] : null, dn = S[(r + 1) + "," + c], lf = c > 0 ? S[r + "," + (c - 1)] : null, rt = S[r + "," + (c + 1)];
+    if (!me && !up && !dn && !lf && !rt && !(sh.merges && sh.merges.length)) return null;
+    var E = { t: bdSide(me, "t") || bdSide(up, "b"), b: bdSide(me, "b") || bdSide(dn, "t"), l: bdSide(me, "l") || bdSide(lf, "r"), r: bdSide(me, "r") || bdSide(rt, "l"), atTop: r === 0, atLeft: c === 0 };
+    // zlúčená bunka: pravý a dolný okraj berieme z poslednej bunky zlúčenia
+    if (sh.merges && sh.merges.length) for (var i = 0; i < sh.merges.length; i++) {
+      var m = sh.merges[i]; if (m.r !== r || m.c !== c) continue;
+      if (m.c2 > c) { var rr = S[r + "," + m.c2], rr2 = S[r + "," + (m.c2 + 1)]; E.r = bdSide(rr, "r") || bdSide(rr2, "l") || E.r; }
+      if (m.r2 > r) { var bb = S[m.r2 + "," + c], bb2 = S[(m.r2 + 1) + "," + c]; E.b = bdSide(bb, "b") || bdSide(bb2, "t") || E.b; }
+      break;
+    }
+    return E.t || E.b || E.l || E.r ? E : null;
+  }
   function cellCss(sh, k, num, forPrint) {
     var st = sh.style[k], css = "";
     if (sh.bold[k]) css += "font-weight:700;";
@@ -4673,15 +4720,19 @@ button.filebtn { font-weight: 700; }
       if (st.wrap) css += "white-space:pre-wrap;";
       if (st.fill) css += "background-color:" + st.fill + ";";
       if (st.color) css += "color:" + st.color + ";";
-      if (st.bd) {
-        var a = k.split(","), r = +a[0], c = +a[1], up = sh.style[(r - 1) + "," + c], lf = sh.style[r + "," + (c - 1)], sh2 = [];
-        css += "border-right:1px solid #222;border-bottom:1px solid #222;";
-        if (forPrint) css += "border-top:1px solid #222;border-left:1px solid #222;";
-        else {
-          if (!(up && up.bd)) sh2.push("inset 0 1px 0 #222");
-          if (!(lf && lf.bd)) sh2.push("inset 1px 0 0 #222");
-          if (sh2.length) css += "box-shadow:" + sh2.join(",") + ";";
-        }
+      if (st.ind) css += (st.al === "right" ? "padding-right:" : "padding-left:") + (4 + st.ind * 12) + "px;";
+      if (st.rot) css += st.rot === "v" ? "writing-mode:vertical-rl;text-orientation:upright;white-space:pre;" : st.rot === "up" ? "writing-mode:sideways-lr;" : "writing-mode:vertical-rl;";
+    }
+    var E = effBorders(sh, k);
+    if (E) {
+      if (E.b) css += "border-bottom:" + bdCss(E.b) + ";";
+      if (E.r) css += "border-right:" + bdCss(E.r) + ";";
+      if (forPrint) { if (E.t) css += "border-top:" + bdCss(E.t) + ";"; if (E.l) css += "border-left:" + bdCss(E.l) + ";"; }
+      else {
+        var sh2 = [];
+        if (E.t && E.atTop) sh2.push("inset 0 " + bdW(E.t) + "px 0 " + bdCol(E.t));
+        if (E.l && E.atLeft) sh2.push("inset " + bdW(E.l) + "px 0 0 " + bdCol(E.l));
+        if (sh2.length) css += "box-shadow:" + sh2.join(",") + ";";
       }
     }
     return css;
@@ -4805,6 +4856,8 @@ button.filebtn { font-weight: 700; }
     var sh = curSheet(), k = active.r + "," + active.c, st = sh.style[k] || {};
     document.querySelectorAll("#toolsSheet [data-xs]").forEach(function (b) { var p = b.getAttribute("data-xs"); b.classList.toggle("on", p === "b" ? !!sh.bold[k] : !!st[p]); });
     document.querySelectorAll("#toolsSheet [data-xa]").forEach(function (b) { b.classList.toggle("on", st.al === b.getAttribute("data-xa")); });
+    document.querySelectorAll("#toolsSheet [data-xv]").forEach(function (b) { b.classList.toggle("on", (st.va || "bottom") === b.getAttribute("data-xv")); });
+    $("xRotBtn").classList.toggle("on", !!st.rot);
     $("xSize").value = String(st.sz || 11);
     var z = sh.fmt[k] || "", opt = Array.prototype.some.call($("xNum").options, function (o) { return o.value === z && o.value !== "custom"; });
     $("xNum").value = opt ? z : "custom";
@@ -4967,7 +5020,13 @@ button.filebtn { font-weight: 700; }
         var col = cssHex(cssd.color); if (col && col !== "#000000") st.color = col;
         var bg = cssHex(cssd.backgroundColor); if (bg && bg !== "#FFFFFF") st.fill = bg;
         var al = cssd.textAlign; if (al === "center" || al === "right" || al === "justify") st.al = al;
-        if (["Top", "Bottom", "Left", "Right"].filter(function (sd) { return cssd["border" + sd + "Style"] !== "none" && parseFloat(cssd["border" + sd + "Width"]) > 0 && cssHex(cssd["border" + sd + "Color"]) !== "#D0D0D0"; }).length >= 2) st.bd = 1;
+        var pbx = {};
+        [["Top", "t"], ["Bottom", "b"], ["Left", "l"], ["Right", "r"]].forEach(function (sd) {
+          var bs = cssd["border" + sd[0] + "Style"], bw = parseFloat(cssd["border" + sd[0] + "Width"]), bc = cssHex(cssd["border" + sd[0] + "Color"]) || "#000000";
+          if (bs === "none" || !(bw > 0) || bc === "#D0D0D0") return;
+          pbx[sd[1]] = (bs === "double" ? "double" : bs === "dotted" ? "dotted" : bs === "dashed" ? (bw >= 2 ? "mediumDashed" : "dashed") : bw >= 2.5 ? "thick" : bw >= 1.5 ? "medium" : "thin") + "|" + bc;
+        });
+        if (Object.keys(pbx).length) st.bx = pbx;
         if (cssd.whiteSpace === "pre-wrap" || cssd.whiteSpace === "normal" && /\n/.test(text)) { if (/\n/.test(text)) st.wrap = 1; }
         var raw = td.getAttribute("data-raw"), fmt = td.getAttribute("data-fmt"), xnum = td.getAttribute("x:num");
         if (raw == null && xnum != null && xnum !== "") {
@@ -5228,6 +5287,154 @@ button.filebtn { font-weight: 700; }
     forSel(function (r, c, k, sh) { delete sh.style[k]; delete sh.bold[k]; delete sh.fmt[k]; });
     afterFormat();
   });
+  document.querySelectorAll("#toolsSheet [data-xv]").forEach(function (b) {
+    b.addEventListener("click", function () { var v = b.getAttribute("data-xv"); setProp("va", v === "bottom" ? "" : v); });
+  });
+  function stepIndent(d) {
+    snapX();
+    forSel(function (r, c, k, sh) { var st = stOf(sh, k), v = Math.max(0, Math.min(15, (st.ind || 0) + d)); if (v) st.ind = v; else delete st.ind; cleanSt(sh, k); });
+    afterFormat();
+  }
+  $("xIndInc").addEventListener("click", function () { stepIndent(1); });
+  $("xIndDec").addEventListener("click", function () { stepIndent(-1); });
+
+  // ---- rozbaľovacie menu pri tlačidle (orámovanie, otočenie) ----
+  function openDd(menu, btn) {
+    var open = menu.hidden; closeDd(); if (!open) return;
+    menu.hidden = false;
+    var rc = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(rc.left, innerWidth - w - 8)) + "px";
+    menu.style.top = (rc.bottom + 4 + h > innerHeight - 8 ? Math.max(8, innerHeight - h - 8) : rc.bottom + 4) + "px";
+  }
+  function closeDd() { $("bdMenu").hidden = true; $("rotMenu").hidden = true; }
+  document.addEventListener("pointerdown", function (e) { if (!e.target.closest(".bdmenu, #xBdBtn, #xRotBtn")) closeDd(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeDd(); if (brdMode) setBrdMode(null); } });
+  ["bdMenu", "rotMenu"].forEach(function (id) { $(id).addEventListener("mousedown", function (e) { if (!e.target.closest("select, input")) e.preventDefault(); }); });
+
+  // otočenie textu
+  (function () {
+    var m = $("rotMenu");
+    var items = [["", "Bez otočenia", '<path d="M5 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="6" y="11" font-size="9" font-family="Arial" font-weight="700" fill="currentColor">ab</text>'],
+      ["up", "Otočiť text nahor", '<text x="12" y="19" font-size="9" font-family="Arial" font-weight="700" fill="currentColor" transform="rotate(-90 12 15)">ab</text><path d="M18 18V5M15 8l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+      ["down", "Otočiť text nadol", '<text x="7" y="7" font-size="9" font-family="Arial" font-weight="700" fill="currentColor" transform="rotate(90 10 8)">ab</text><path d="M18 5v13M15 15l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+      ["v", "Zvislý text", '<text x="8" y="9" font-size="8" font-family="Arial" font-weight="700" fill="currentColor">a</text><text x="8" y="19" font-size="8" font-family="Arial" font-weight="700" fill="currentColor">b</text>']];
+    m.innerHTML = '<div class="bm-h">Otočenie textu</div>' + items.map(function (it) { return '<button type="button" data-rot="' + it[0] + '"><svg width="20" height="20" viewBox="0 0 24 24">' + it[2] + "</svg>" + it[1] + "</button>"; }).join("");
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rot]"); if (!b) return; closeDd();
+      var v = b.getAttribute("data-rot"), sh = curSheet(); fillSheetDefaults(sh);
+      // otočený text potrebuje vyšší riadok
+      if (v) {
+        var need = {};
+        forSel(function (r, c) { var t = shown(sh, r, c).text || ""; if (!t) return; var st = sh.style[r + "," + c] || {}, f = (st.sz || 11) / 11; var h = Math.round((v === "v" ? t.length * 17 : t.length * 8.2) * f + 14); if (h > (need[r] || 0)) need[r] = h; });
+        Object.keys(need).forEach(function (r) { if (!(sh.rowH[r] >= need[r])) sh.rowH[r] = Math.min(400, need[r]); });
+      }
+      setProp("rot", v);
+      if (v) renderSheet();
+    });
+    $("xRotBtn").addEventListener("click", function () {
+      var st = curSheet().style[active.r + "," + active.c] || {};
+      m.querySelectorAll("[data-rot]").forEach(function (b) { b.classList.toggle("on", (st.rot || "") === b.getAttribute("data-rot")); });
+      openDd(m, $("xRotBtn"));
+    });
+  })();
+
+  // orámovanie ako v Exceli
+  var bdLine = "thin", bdColor = "#000000", brdMode = null;
+  function bdIcon(sides, opts) {
+    opts = opts || {};
+    var g = '<rect x="3.5" y="3.5" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1 2" opacity=".45"/><path d="M12 3.5v17M3.5 12h17" stroke="currentColor" stroke-width="1" stroke-dasharray="1 2" opacity=".45"/>';
+    var L = { t: "M3.5 3.5h17", b: "M3.5 20.5h17", l: "M3.5 3.5v17", r: "M20.5 3.5v17", h: "M3.5 12h17", v: "M12 3.5v17" };
+    sides.split("").forEach(function (sd) {
+      var w = opts[sd] === "thick" ? 3 : 1.6;
+      if (opts[sd] === "double") { g += '<path d="' + (sd === "b" ? "M3.5 18.5h17M3.5 21h17" : "M3.5 3h17M3.5 5.5h17") + '" stroke="#1f5eff" stroke-width="1.2"/>'; return; }
+      g += '<path d="' + L[sd] + '" stroke="#1f5eff" stroke-width="' + w + '" stroke-linecap="square"/>';
+    });
+    return '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">' + g + "</svg>";
+  }
+  var BD_ITEMS = [
+    ["bottom", "Dolné orámovanie", bdIcon("b")], ["top", "Horné orámovanie", bdIcon("t")], ["left", "Ľavé orámovanie", bdIcon("l")], ["right", "Pravé orámovanie", bdIcon("r")], null,
+    ["none", "Bez orámovania", bdIcon("")], ["all", "Všetky orámovania", bdIcon("tblrhv")], ["outside", "Vonkajšie orámovanie", bdIcon("tblr")], ["thickOut", "Hrubé vonkajšie orámovanie", bdIcon("tblr", { t: "thick", b: "thick", l: "thick", r: "thick" })], null,
+    ["dblBottom", "Dolné dvojité orámovanie", bdIcon("b", { b: "double" })], ["thickBottom", "Hrubé dolné orámovanie", bdIcon("b", { b: "thick" })], ["topBottom", "Horné a dolné orámovanie", bdIcon("tb")],
+    ["topThickBottom", "Horné a hrubé dolné orámovanie", bdIcon("tb", { b: "thick" })], ["topDblBottom", "Horné a dvojité dolné orámovanie", bdIcon("tb", { b: "double" })]
+  ];
+  (function () {
+    var m = $("bdMenu"), h = '<div class="bm-h">Orámovanie</div>';
+    BD_ITEMS.forEach(function (it) { h += it ? '<button type="button" data-bd="' + it[0] + '">' + it[2] + it[1] + "</button>" : "<hr>"; });
+    h += '<div class="bm-h">Kreslenie orámovania</div>' +
+      '<button type="button" data-bm="draw"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" fill="none" stroke="#1f5eff" stroke-width="1.6"/><path d="M9 15l7-7 2 2-7 7H9z" fill="currentColor"/></svg>Nakresliť orámovanie</button>' +
+      '<button type="button" data-bm="grid"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3.5 3.5h17v17h-17zM12 3.5v17M3.5 12h17" fill="none" stroke="#1f5eff" stroke-width="1.4"/><path d="M11 17l6-6 2 2-6 6h-2z" fill="currentColor"/></svg>Nakresliť mriežku orámovania</button>' +
+      '<button type="button" data-bm="erase"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 16l8-8 6 6-5 5H8z" fill="#e5484d"/><path d="M4 16l4 3h5M12 8l6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Vygumovať orámovanie</button>' +
+      '<label class="bm-row">Farba čiary <input type="color" id="bdColor" value="#000000"></label>' +
+      '<label class="bm-row">Štýl čiary <select id="bdLine"><option value="thin">Tenká ───</option><option value="medium">Hrubšia ━━━</option><option value="thick">Hrubá ▬▬▬</option><option value="dashed">Prerušovaná ‒ ‒ ‒</option><option value="dotted">Bodkovaná ·······</option><option value="double">Dvojitá ═══</option></select></label>';
+    m.innerHTML = h;
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-bd]"); if (b) { closeDd(); setBrdMode(null); applyBorder(b.getAttribute("data-bd")); return; }
+      var mb = e.target.closest("[data-bm]"); if (mb) { closeDd(); setBrdMode(brdMode === mb.getAttribute("data-bm") ? null : mb.getAttribute("data-bm")); }
+    });
+    $("bdColor").addEventListener("input", function () { bdColor = this.value; });
+    $("bdLine").addEventListener("change", function () { bdLine = this.value; });
+    $("xBdBtn").addEventListener("click", function () {
+      m.querySelectorAll("[data-bm]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-bm") === brdMode); });
+      openDd(m, $("xBdBtn"));
+    });
+  })();
+  function setBrdMode(md) {
+    brdMode = md;
+    $("sheetWrap").classList.toggle("brd-mode", !!md);
+    $("xBdBtn").classList.toggle("on", !!md);
+    if (md) status(md === "erase" ? "Guma: označ myšou bunky a orámovanie z nich zmizne. Koniec: kláves Esc." : md === "grid" ? "Ceruzka: označ myšou bunky a dostanú mriežku. Koniec: kláves Esc." : "Ceruzka: označ myšou bunky a dostanú rámik okolo. Koniec: kláves Esc.", false, 6000);
+  }
+  // po označení myšou v režime kreslenia sa hneď použije
+  $("sheetWrap").addEventListener("pointerup", function (e) {
+    if (!brdMode || !book || !e.target.closest("td")) return;
+    var md = brdMode; setTimeout(function () { applyBorder(md === "erase" ? "none" : md === "grid" ? "all" : "outside"); }, 0);
+  });
+  function expandLegacyBd(sh) {
+    Object.keys(sh.style).forEach(function (k) {
+      var st = sh.style[k]; if (!st || !st.bd) return;
+      var bx = st.bx || {}; ["t", "b", "l", "r"].forEach(function (sd) { if (!bx[sd]) bx[sd] = "thin|#000000"; });
+      st.bx = bx; delete st.bd;
+    });
+  }
+  function applyBorder(kind) {
+    if (!book) return;
+    flushEdit(); snapX();
+    var sh = curSheet(); fillSheetDefaults(sh); expandLegacyBd(sh);
+    var R1 = sel.r1, C1 = sel.c1, R2 = Math.min(sel.r2, sh.cells.length - 1), C2 = Math.min(sel.c2, sh.cells[0].length - 1);
+    var spec = bdLine + "|" + bdColor, thick = "medium|" + bdColor, dbl = "double|" + bdColor;
+    var OPP = { t: [-1, 0, "b"], b: [1, 0, "t"], l: [0, -1, "r"], r: [0, 1, "l"] };
+    function put(r, c, sd, v) {
+      if (r < 0 || c < 0) return;
+      var k = r + "," + c, st = sh.style[k];
+      if (!v && !(st && st.bx && st.bx[sd])) return;
+      st = stOf(sh, k); st.bx = st.bx || {};
+      if (v) st.bx[sd] = v; else delete st.bx[sd];
+      if (!Object.keys(st.bx).length) delete st.bx;
+      cleanSt(sh, k);
+    }
+    function side(r, c, sd, v) { put(r, c, sd, v); var o = OPP[sd]; put(r + o[0], c + o[1], o[2], ""); }
+    var r, c;
+    function rowB(row, v) { for (c = C1; c <= C2; c++) side(row, c, "b", v); }
+    function rowT(row, v) { for (c = C1; c <= C2; c++) side(row, c, "t", v); }
+    function colL(col, v) { for (r = R1; r <= R2; r++) side(r, col, "l", v); }
+    function colR(col, v) { for (r = R1; r <= R2; r++) side(r, col, "r", v); }
+    function box(v) { rowT(R1, v); rowB(R2, v); colL(C1, v); colR(C2, v); }
+    if (kind === "bottom") rowB(R2, spec);
+    else if (kind === "top") rowT(R1, spec);
+    else if (kind === "left") colL(C1, spec);
+    else if (kind === "right") colR(C2, spec);
+    else if (kind === "none") { for (r = R1; r <= R2; r++) for (c = C1; c <= C2; c++) ["t", "b", "l", "r"].forEach(function (sd) { side(r, c, sd, ""); }); }
+    else if (kind === "all") { for (r = R1; r <= R2; r++) for (c = C1; c <= C2; c++) { side(r, c, "b", spec); side(r, c, "r", spec); if (r === R1) side(r, c, "t", spec); if (c === C1) side(r, c, "l", spec); } }
+    else if (kind === "outside") box(spec);
+    else if (kind === "thickOut") box(thick);
+    else if (kind === "dblBottom") rowB(R2, dbl);
+    else if (kind === "thickBottom") rowB(R2, thick);
+    else if (kind === "topBottom") { rowT(R1, spec); rowB(R2, spec); }
+    else if (kind === "topThickBottom") { rowT(R1, spec); rowB(R2, thick); }
+    else if (kind === "topDblBottom") { rowT(R1, spec); rowB(R2, dbl); }
+    afterFormat();
+  }
+
   $("xMerge").addEventListener("click", function () {
     var sh = curSheet(), a = active;
     snapX();
@@ -5481,11 +5688,12 @@ button.filebtn { font-weight: 700; }
     var BUILTIN = { "0": 1, "0.00": 2, "#,##0": 3, "#,##0.00": 4, "0%": 9, "0.00%": 10 };
     var numFmts = [], fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
     var borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>'];
-    var xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], xfIdx = { "": 0 }, fontIdx = {}, fillIdx = {}, fmtIdx = {};
+    var xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], xfIdx = { "": 0 }, fontIdx = {}, fillIdx = {}, fmtIdx = {}, borderIdx = {};
     function xfFor(sh, k, z) {
       var st = sh.style[k] || {}, b = !!sh.bold[k];
-      var key = JSON.stringify([z || "", b, st.i, st.u, st.sz, st.color, st.fill, st.al, st.va, st.wrap, st.bd]);
-      if (key === JSON.stringify(["", false]) || key === '["",false,null,null,null,null,null,null,null,null,null]') return 0;
+      var E = effBorders(sh, k), bkey = E ? [E.t, E.b, E.l, E.r].join(";") : "";
+      var key = JSON.stringify([z || "", b, st.i, st.u, st.sz, st.color, st.fill, st.al, st.va, st.wrap, bkey, st.ind, st.rot]);
+      if (key === '["",false,null,null,null,null,null,null,null,null,"",null,null]') return 0;
       if (xfIdx[key] != null) return xfIdx[key];
       var nf = 0;
       if (z) { if (BUILTIN[z] != null) nf = BUILTIN[z]; else { if (fmtIdx[z] == null) { fmtIdx[z] = 164 + numFmts.length; numFmts.push('<numFmt numFmtId="' + fmtIdx[z] + '" formatCode="' + esc(z) + '"/>'); } nf = fmtIdx[z]; } }
@@ -5496,8 +5704,16 @@ button.filebtn { font-weight: 700; }
       }
       var flid = 0;
       if (st.fill) { var fl = '<fill><patternFill patternType="solid"><fgColor rgb="' + argb(st.fill) + '"/><bgColor indexed="64"/></patternFill></fill>'; if (fillIdx[fl] == null) { fillIdx[fl] = fills.length; fills.push(fl); } flid = fillIdx[fl]; }
-      var al = st.al || st.va || st.wrap ? "<alignment" + (st.al ? ' horizontal="' + st.al + '"' : "") + (st.va ? ' vertical="' + st.va + '"' : "") + (st.wrap ? ' wrapText="1"' : "") + "/>" : "";
-      var x = '<xf numFmtId="' + nf + '" fontId="' + fid + '" fillId="' + flid + '" borderId="' + (st.bd ? 1 : 0) + '" xfId="0"' + (nf ? ' applyNumberFormat="1"' : "") + (fid ? ' applyFont="1"' : "") + (flid ? ' applyFill="1"' : "") + (st.bd ? ' applyBorder="1"' : "") + (al ? ' applyAlignment="1">' + al + "</xf>" : "/>");
+      var al = st.al || st.va || st.wrap || st.ind || st.rot ? "<alignment" + (st.al ? ' horizontal="' + st.al + '"' : (st.ind ? ' horizontal="left"' : "")) + (st.va ? ' vertical="' + st.va + '"' : "") + (st.rot ? ' textRotation="' + (st.rot === "v" ? 255 : st.rot === "up" ? 90 : 180) + '"' : "") + (st.wrap ? ' wrapText="1"' : "") + (st.ind ? ' indent="' + st.ind + '"' : "") + "/>" : "";
+      var bid = 0;
+      if (E) {
+        var bxml = "<border>" + [["left", E.l], ["right", E.r], ["top", E.t], ["bottom", E.b]].map(function (sd) {
+          if (!sd[1]) return "<" + sd[0] + "/>";
+          var pp = bdParts(sd[1]); return "<" + sd[0] + ' style="' + pp.s + '"><color rgb="' + argb(pp.c) + '"/></' + sd[0] + ">";
+        }).join("") + "<diagonal/></border>";
+        if (borderIdx[bxml] == null) { borderIdx[bxml] = borders.length; borders.push(bxml); } bid = borderIdx[bxml];
+      }
+      var x = '<xf numFmtId="' + nf + '" fontId="' + fid + '" fillId="' + flid + '" borderId="' + bid + '" xfId="0"' + (nf ? ' applyNumberFormat="1"' : "") + (fid ? ' applyFont="1"' : "") + (flid ? ' applyFill="1"' : "") + (bid ? ' applyBorder="1"' : "") + (al ? ' applyAlignment="1">' + al + "</xf>" : "/>");
       xfIdx[key] = xfs.length; xfs.push(x); return xfIdx[key];
     }
     book.sheets.forEach(function (sh, i) {
@@ -5509,6 +5725,24 @@ button.filebtn { font-weight: 700; }
         if (!z && raw && /^\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{4}(\s+\d{1,2}:\d{2})?\s*$/.test(raw)) z = /:/.test(raw) ? "d.m.yyyy h:mm" : "d.m.yyyy";
         var id = xfFor(sh, k, z);
         return '<c r="' + ref + '"' + (id ? ' s="' + id + '"' : "");
+      });
+      // prázdne bunky len s orámovaním/výplňou knižnica nezapíše – doplníme ich
+      var need = {};
+      Object.keys(sh.style).forEach(function (k) { var a = k.split(","); (need[+a[0] + 1] = need[+a[0] + 1] || []).push(+a[1]); });
+      xml = xml.replace(/<row r="(\d+)"([^>]*?)(\/>|>([\s\S]*?)<\/row>)/g, function (m, rn, attrs, tail, inner) {
+        var cols = need[rn]; if (!cols) return m;
+        inner = inner || "";
+        var cells = [], have = {};
+        inner.replace(/<c r="([A-Z]+)\d+"[\s\S]*?(?:\/>|<\/c>)/g, function (cm, col) { var ci = X.utils.decode_col(col); have[ci] = 1; cells.push([ci, cm]); return cm; });
+        var add = 0;
+        cols.forEach(function (ci) {
+          if (have[ci]) return;
+          var id = xfFor(sh, (rn - 1) + "," + ci, ""); if (!id) return;
+          cells.push([ci, '<c r="' + X.utils.encode_col(ci) + rn + '" s="' + id + '"/>']); have[ci] = 1; add++;
+        });
+        if (!add) return m;
+        cells.sort(function (x, y) { return x[0] - y[0]; });
+        return '<row r="' + rn + '"' + attrs.replace(/\s*spans="[^"]*"/, "") + ">" + cells.map(function (x) { return x[1]; }).join("") + "</row>";
       });
       X.CFB.utils.cfb_add(zip, "/xl/worksheets/sheet" + (i + 1) + ".xml", new TextEncoder().encode(xml));
     });
