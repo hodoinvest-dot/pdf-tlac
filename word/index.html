@@ -4366,6 +4366,13 @@ button.filebtn { font-weight: 700; }
 
   function importSheet(X, ws, sn, st) {
     var ref = ws["!ref"] ? X.utils.decode_range(ws["!ref"]) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+    // niektoré programy (exporty z e-shopov, kuriérov) zapíšu zlý rozsah – zober skutočné bunky
+    Object.keys(ws).forEach(function (k) {
+      if (k.charAt(0) === "!") return;
+      var a = X.utils.decode_cell(k);
+      if (a.r > ref.e.r && a.r < 1048576) ref.e.r = a.r;
+      if (a.c > ref.e.c && a.c < 16384) ref.e.c = a.c;
+    });
     var rows = Math.max(ref.e.r + 1, 20), cols = Math.max(ref.e.c + 1, 6);
     var sh = blankSheet(sn, rows + 5, cols + 1);
     for (var R = 0; R <= ref.e.r; R++) {
