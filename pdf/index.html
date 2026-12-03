@@ -2009,13 +2009,14 @@ button.filebtn { font-weight: 700; }
     var i = 0;
     (function next() {
       if (token !== loadToken || i >= pages.length || pdfView !== "pages") return;
-      var idx = i++, e = pages[idx], key = e.id + "_" + e.rot;
+      var idx = i++, e = pages[idx];
       var sheet = grid.querySelector('[data-i="' + idx + '"] .sheet');
       if (!sheet) return next();
+      var want = thumbWant(sheet), key = e.id + "_" + e.rot + "_" + want;
       if (thumbCache[key]) { place(sheet, thumbCache[key]); return next(); }
       var vp1 = viewportFor(e, 1);
       var c = document.createElement("canvas");
-      renderEntry(e, Math.min(2, 340 / Math.max(vp1.width, 1)), c).then(function () {
+      renderEntry(e, want / Math.max(vp1.width, 1), c).then(function () {
         thumbCache[key] = c;
         if (token === loadToken) place(sheet, c);
       }).catch(function (err) { console.error(err); }).then(next);
@@ -2025,6 +2026,32 @@ button.filebtn { font-weight: 700; }
       sheet.style.minHeight = "0"; sheet.insertBefore(cc, sheet.firstChild);
     }
   }
+  // ostrosť náhľadu podľa veľkosti dlaždice (lupa) a hustoty obrazovky
+  function thumbWant(sheet) {
+    var w = (sheet.clientWidth || 170) * (window.devicePixelRatio || 1);
+    return Math.min(2400, Math.max(340, Math.ceil(w / 200) * 200));
+  }
+  // po zväčšení lupou prekreslí náhľady v ostrejšom rozlíšení
+  var upgT = null;
+  function upgradeThumbs() {
+    clearTimeout(upgT);
+    upgT = setTimeout(function () {
+      if (mode !== "pdf" || pdfView !== "pages") return;
+      var token = loadToken, list = [].slice.call(grid.querySelectorAll(".page"));
+      (function next() {
+        if (token !== loadToken || !list.length) return;
+        var el = list.shift(), e = pages[+el.dataset.i], sheet = el.querySelector(".sheet"), old = sheet && sheet.querySelector("canvas");
+        if (!e || !sheet || !old) return next();
+        var want = thumbWant(sheet); if (old.width >= want * 0.9) return next();
+        var key = e.id + "_" + e.rot + "_" + want;
+        var put = function (c) { var cc = c.cloneNode(false); cc.getContext("2d").drawImage(c, 0, 0); if (old.parentNode === sheet) sheet.replaceChild(cc, old); };
+        if (thumbCache[key]) { put(thumbCache[key]); return next(); }
+        var c = document.createElement("canvas");
+        renderEntry(e, want / Math.max(viewportFor(e, 1).width, 1), c).then(function () { thumbCache[key] = c; if (token === loadToken) put(c); }).catch(function (err) { console.error(err); }).then(next);
+      })();
+    }, 300);
+  }
+  window.addEventListener("resize", upgradeThumbs);
   function pageOp(act, i) {
     snapshot();
     var e = pages[i];
@@ -2480,6 +2507,7 @@ button.filebtn { font-weight: 700; }
     function cur(k) { return k === "pdf" ? (zoom === "fit" ? null : +zoom) : z[k]; }
     function apply() {
       grid.style.setProperty("--tz", z.tiles);
+      if (typeof upgradeThumbs === "function") upgradeThumbs();
       $("editor").style.zoom = z.doc === 1 ? "" : z.doc;
       $("sheetWrap").style.zoom = z.sheet === 1 ? "" : z.sheet;
       $("nbText").style.zoom = z.notes === 1 ? "" : z.notes;
