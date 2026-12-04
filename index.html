@@ -308,7 +308,7 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
   #nbText { min-height: calc(100vh - 290px); }
   #toolsNotes label[for=nbSize], #nbAll, #nbInfo { display: none; }
   #toolsNotes.editing #nbSearch { display: none; }
-  #toolsNotes:not(.editing) #nbDel { display: none; }
+  #toolsNotes:not(.editing) #nbDel, #toolsNotes:not(.editing) #nbUndo, #toolsNotes:not(.editing) #nbRedo { display: none; }
 }
 .apps-list { display: grid; gap: 8px; margin: 10px 0; }
 .app-link { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--fg); text-decoration: none; background: var(--surface); }
@@ -730,6 +730,8 @@ button.filebtn { font-weight: 700; }
     <!-- Poznámkový blok -->
     <div class="tools" id="toolsNotes" hidden>
       <button type="button" class="primary small-btn" id="nbNew">+ Nová poznámka</button>
+      <button type="button" id="nbUndo" title="Späť – vráti posledné písanie alebo mazanie (Ctrl+Z)" disabled>↶ Späť</button>
+      <button type="button" id="nbRedo" title="Znova – vráti, čo si dal(a) Späť (Ctrl+Y)" disabled>↷ Znova</button>
       <input type="search" id="nbSearch" placeholder="Hľadať v poznámkach" aria-label="Hľadať v poznámkach" autocomplete="off">
       <label for="nbSize">Písmo
         <select id="nbSize"><option value="14">Malé</option><option value="16" selected>Stredné</option><option value="19">Veľké</option><option value="23">Veľmi veľké</option></select>
@@ -6455,6 +6457,7 @@ button.filebtn { font-weight: 700; }
     curNote = n;
     nbText.value = n ? n.text : "";
     nbText.disabled = !n;
+    nbHistReset();
     nbName.value = n ? (n.title || "") : ""; nbName.disabled = !n;
     savedMsg(n);
     $("viewNotes").classList.toggle("editing", !!(n && edit));
@@ -6507,11 +6510,42 @@ button.filebtn { font-weight: 700; }
       renderNotes(); showNoteTitle();
     }, 400);
   }
+  // Späť / Znova v poznámke: vlastná história (funguje aj po prepnutí poznámky či uložení)
+  var nbU = [], nbR = [], nbLast = "", nbLastSel = 0, nbLastT = 0, nbSkip = false;
+  function nbHistReset() { nbU = []; nbR = []; nbLast = nbText.value; nbLastSel = 0; nbLastT = 0; nbHistBtns(); }
+  function nbHistBtns() { $("nbUndo").disabled = !nbU.length; $("nbRedo").disabled = !nbR.length; }
+  function nbApply(st) {
+    nbText.value = st.v; nbLast = st.v; nbLastT = 0;
+    try { nbText.focus(); nbText.setSelectionRange(st.s, st.s); } catch (e) {}
+    if (curNote) { curNote.text = st.v; curNote.t = Date.now(); noteChanged(); }
+    nbHistBtns();
+  }
+  function nbUndo() { if (!nbU.length) return; nbR.push({ v: nbText.value, s: nbText.selectionStart }); nbApply(nbU.pop()); }
+  function nbRedo() { if (!nbR.length) return; nbU.push({ v: nbText.value, s: nbText.selectionStart }); nbApply(nbR.pop()); }
+  $("nbUndo").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("nbRedo").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("nbUndo").addEventListener("click", nbUndo);
+  $("nbRedo").addEventListener("click", nbRedo);
+  nbText.addEventListener("keydown", function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) { e.preventDefault(); nbUndo(); }
+    else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); nbRedo(); }
+  });
   nbText.addEventListener("input", function () {
     if (!curNote) return;
+    var now = Date.now(), v = nbText.value, big = Math.abs(v.length - nbLast.length) > 1;
+    // nový krok po pauze, pri mazaní/vkladaní väčšieho kusu alebo po novom riadku
+    if (v !== nbLast && (big || now - nbLastT > 1200 || /\n$/.test(v.slice(0, nbText.selectionStart)))) {
+      nbU.push({ v: nbLast, s: nbLastSel }); if (nbU.length > 200) nbU.shift(); nbR = [];
+    }
+    if (big) nbLastT = 0; else nbLastT = now;
+    nbLast = v; nbLastSel = nbText.selectionStart; nbHistBtns();
     curNote.text = nbText.value; curNote.t = Date.now();
     noteChanged();
   });
+  nbText.addEventListener("select", function () { nbLastSel = nbText.selectionStart; });
+  nbText.addEventListener("keyup", function () { nbLastSel = nbText.selectionStart; });
   nbName.addEventListener("input", function () {
     if (!curNote) return;
     curNote.title = nbName.value; curNote.t = Date.now();
