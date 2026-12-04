@@ -771,10 +771,11 @@ button.filebtn { font-weight: 700; }
       </select>
       <span class="sep"></span>
       <button type="button" id="undoBtn" title="Späť (Ctrl+Z)">↶ Späť</button>
+      <button type="button" id="objSmall" title="Zmenšiť vybraný prvok (−)" aria-label="Zmenšiť vybraný prvok">− Menší</button><button type="button" id="objBig" title="Zväčšiť vybraný prvok (+)" aria-label="Zväčšiť vybraný prvok">+ Väčší</button>
       <button type="button" id="delObjBtn" title="Zmazať vybraný prvok">Zmazať</button>
       <button type="button" id="wmBtn" title="Vodotlač na všetky strany">Vodotlač</button>
     </div>
-    <div class="hint-row" id="hintRow" hidden><span id="toolHint">Ťukni na prvok, potiahni ho alebo zmeň veľkosť rohom. Delete ho zmaže.</span></div>
+    <div class="hint-row" id="hintRow" hidden><span id="toolHint">Ťukni na prvok a potiahni ho. Veľkosť zmeníš modrým štvorčekom v rohu alebo tlačidlami Menší a Väčší. Delete ho zmaže.</span></div>
 
     <!-- Word nástroje -->
     <div class="tools fmt" id="toolsDoc" hidden>
@@ -2453,7 +2454,7 @@ button.filebtn { font-weight: 700; }
         var x0 = o.t === "retext" ? -o.pad : 0, y0 = o.t === "retext" ? -o.pad : 0;
         if (o.t === "retext") { bw = Math.max(o.w, o.cw) + 2 * o.pad; bh = Math.max(o.h, o.ch) + 2 * o.pad; }
         g += '<rect class="selbox" x="' + (x0 - 2) + '" y="' + (y0 - 2) + '" width="' + (bw + 4) + '" height="' + (bh + 4) + '" fill="none" vector-effect="non-scaling-stroke"/>';
-        if (o.t !== "note") g += '<rect class="handle" data-h="1" x="' + (x0 + bw - 4) + '" y="' + (y0 + bh - 4) + '" width="10" height="10" vector-effect="non-scaling-stroke"/>';
+        if (o.t !== "note") g += '<rect class="handle" data-h="1" x="' + (x0 + bw - 6) + '" y="' + (y0 + bh - 6) + '" width="14" height="14" rx="2" vector-effect="non-scaling-stroke"/>';
       }
       out = g + "</g>";
     } else if (o.pts) {
@@ -2508,7 +2509,7 @@ button.filebtn { font-weight: 700; }
     editPane.querySelectorAll("svg.ov").forEach(function (s) { s.setAttribute("class", "ov tool-" + t); });
     if (t !== "select" && selObj) { var i = selObj.i; selObj = null; drawOverlay(i); }
     var hints = {
-      select: "Ťukni na prvok, potiahni ho alebo zmeň veľkosť rohom. Delete ho zmaže.",
+      select: "Ťukni na prvok a potiahni ho. Veľkosť zmeníš modrým štvorčekom v rohu alebo tlačidlami Menší a Väčší. Delete ho zmaže.",
       retext: "Ťukni na existujúci text v PDF a prepíš ho.",
       text: "Ťukni tam, kam chceš písať.",
       hl: "Potiahni cez text, ktorý chceš zvýrazniť.",
@@ -2627,6 +2628,25 @@ button.filebtn { font-weight: 700; }
     pages[selObj.i].annots.splice(selObj.k, 1);
     var i = selObj.i; selObj = null; markModified(); drawOverlay(i);
   }
+  function scaleSelected(f) {
+    if (!selObj) { status("Najprv ťukni na podpis alebo iný prvok, ktorý chceš zväčšiť či zmenšiť.", false, 3000); return; }
+    var o = pages[selObj.i].annots[selObj.k]; if (!o) return;
+    if (o.t === "note" || o.pts) { status("Tento prvok sa takto zväčšiť nedá.", false, 2500); return; }
+    snapshot();
+    if (o.t === "text" || o.t === "retext") { o.size = Math.max(4, Math.round(o.size * f * 2) / 2); fitText(o); }
+    else {
+      var nw = o.w * f, nh = o.h * f;
+      if (nw < 8 || nh < 4) return;
+      // zväčšovať zo stredu, aby prvok ostal na mieste
+      var dx = (o.w - nw) / 2, dy = (o.h - nh) / 2;
+      if (o.A && o.u && o.v) o.A = { x: o.A.x + o.u.x * dx + o.v.x * dy, y: o.A.y + o.u.y * dx + o.v.y * dy };
+      o.w = nw; o.h = nh;
+      if (o.t === "stamp") { o.size *= f; o.pad *= f; }
+    }
+    markModified(); drawOverlay(selObj.i);
+  }
+  $("objSmall").addEventListener("click", function () { scaleSelected(1 / 1.15); });
+  $("objBig").addEventListener("click", function () { scaleSelected(1.15); });
   function fitText(o) {
     var lines = o.text.split("\n");
     o.w = Math.max.apply(null, lines.map(function (l) { return textWidth(l, o.size, o.bold); })) + 1;
@@ -3258,6 +3278,7 @@ button.filebtn { font-weight: 700; }
     var tag = (ev.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     if ((ev.key === "Delete" || ev.key === "Backspace") && selObj) { ev.preventDefault(); deleteSelected(); }
+    if (selObj && !ev.ctrlKey && !ev.metaKey && (ev.key === "+" || ev.key === "-")) { ev.preventDefault(); scaleSelected(ev.key === "+" ? 1.15 : 1 / 1.15); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); undo(); }
     if (ev.key === "Escape") { setTool("select"); }
   });
