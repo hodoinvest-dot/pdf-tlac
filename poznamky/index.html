@@ -498,6 +498,12 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .sign-b { flex: 1; background: #fff; justify-content: center; min-height: 56px; padding: 4px; }
 .sign-b img { max-height: 48px; max-width: 100%; }
 .modal.wide { width: min(640px, 100%); }
+.sign-seg { margin: 4px 0 10px; }
+.sign-imgbox { display: grid; gap: 10px; }
+.sign-drop { height: 200px; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; color: var(--muted); font-size: 15px; background: repeating-conic-gradient(#f3f4f6 0% 25%, #fff 0% 50%) 50% / 16px 16px; overflow: hidden; }
+.sign-drop:hover, .sign-drop.over { border-color: var(--accent); color: var(--accent); }
+.sign-drop img { max-width: 95%; max-height: 180px; }
+.sign-opt { font-size: 14px; }
 .sign-pad { width: 100%; height: 200px; background: #fff; border: 2px dashed var(--line); border-radius: 10px; touch-action: none; cursor: crosshair; }
 .modal textarea { font: 15px/1.5 var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; }
 .modal .field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -1212,10 +1218,17 @@ button.filebtn { font-weight: 700; }
 <div class="modal-back" id="signBack" hidden>
   <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="signTitle">
     <h3 id="signTitle">Nový podpis</h3>
-    <p>Podpíš sa myšou alebo prstom do rámčeka. Podpis si apka zapamätá v tomto zariadení.</p>
+    <span class="seg sign-seg" role="tablist"><button type="button" data-sgm="draw" class="on">✍ Podpísať rukou</button><button type="button" data-sgm="img">🖼 Vložiť obrázok podpisu</button></span>
+    <p id="signHelpDraw">Podpíš sa myšou alebo prstom do rámčeka. Podpis si apka zapamätá v tomto zariadení.</p>
+    <p id="signHelpImg" hidden>Vyber fotku alebo sken svojho podpisu (JPG, PNG). Biele pozadie apka sama odstráni, aby podpis vyzeral ako napísaný perom.</p>
     <canvas id="signPad" class="sign-pad"></canvas>
+    <div id="signImgBox" class="sign-imgbox" hidden>
+      <div class="sign-drop" id="signDrop"><img id="signImgPrev" alt="Náhľad podpisu" hidden><span id="signDropTxt">Klikni sem a vyber obrázok podpisu<br><small>alebo ho sem pretiahni myšou</small></span></div>
+      <input type="file" id="signImgFile" accept="image/*" hidden>
+      <label class="inline sign-opt"><input type="checkbox" id="signNoBg" checked> Odstrániť biele pozadie</label>
+    </div>
     <div class="row">
-      <label class="inline">Farba <input type="color" id="signColor" value="#1a237e"></label>
+      <label class="inline" id="signColorWrap">Farba <input type="color" id="signColor" value="#1a237e"></label>
       <button type="button" id="signClear">Vymazať</button>
       <button type="button" id="signCancel">Zrušiť</button>
       <button type="button" class="primary" id="signSave">Použiť podpis</button>
@@ -2967,8 +2980,65 @@ button.filebtn { font-weight: 700; }
     $("toolHint").textContent = "Ťukni na miesto, kam dáš podpis. Veľkosť zmeníš rohom.";
   }
   var pad = $("signPad"), pctx = pad.getContext("2d"), padDrawing = false, padHas = false, padLast = null;
-  function openSignPad() {
+  var sigMode = "draw", sigImg = null, sigImgRaw = null;
+  function setSigMode(m) {
+    sigMode = m;
+    document.querySelectorAll("[data-sgm]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-sgm") === m); });
+    $("signPad").hidden = m !== "draw"; $("signHelpDraw").hidden = m !== "draw";
+    $("signImgBox").hidden = m !== "img"; $("signHelpImg").hidden = m !== "img";
+    $("signClear").hidden = m !== "draw"; $("signColorWrap").hidden = m !== "draw";
+    if (m === "draw") openSignPad(true);
+  }
+  document.querySelectorAll("[data-sgm]").forEach(function (b) { b.onclick = function () { setSigMode(b.getAttribute("data-sgm")); }; });
+  // obrázok podpisu: zmenšiť, odstrániť biele pozadie, orezať okraje
+  function processSigImg() {
+    if (!sigImgRaw) return;
+    var img = sigImgRaw, max = 900, k = Math.min(1, max / Math.max(img.width, img.height));
+    var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    var x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+    var id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+    if ($("signNoBg").checked) {
+      // svetlosť pozadia odhadneme z okrajov (papier na fotke nebýva čisto biely)
+      var sum = 0, n = 0, W = c.width, H = c.height;
+      for (var i = 0; i < W; i += 4) [0, H - 1].forEach(function (yy) { var o = (yy * W + i) * 4; sum += (d[o] + d[o + 1] + d[o + 2]) / 3; n++; });
+      for (var j = 0; j < H; j += 4) [0, W - 1].forEach(function (xx) { var o = (j * W + xx) * 4; sum += (d[o] + d[o + 1] + d[o + 2]) / 3; n++; });
+      var bg = Math.max(150, Math.min(255, n ? sum / n : 255)), hi = bg - 18, lo = Math.max(40, bg - 110);
+      for (var q = 0; q < d.length; q += 4) {
+        var l = 0.3 * d[q] + 0.59 * d[q + 1] + 0.11 * d[q + 2];
+        var a = l >= hi ? 0 : l <= lo ? 1 : (hi - l) / (hi - lo);
+        d[q + 3] = Math.round(d[q + 3] * a);
+        // tmavšie ťahy, aby podpis nebol vyblednutý
+        if (a > 0) { var f = Math.max(0, 1 - a * 0.35); d[q] *= f; d[q + 1] *= f; d[q + 2] *= f; }
+      }
+      x.putImageData(id, 0, 0);
+    }
+    // orežeme prázdne okraje
+    var minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+    for (var yy = 0; yy < c.height; yy++) for (var xx = 0; xx < c.width; xx++) {
+      if (d[(yy * c.width + xx) * 4 + 3] > 24) { if (xx < minX) minX = xx; if (yy < minY) minY = yy; if (xx > maxX) maxX = xx; if (yy > maxY) maxY = yy; }
+    }
+    if (maxX < 0) { sigImg = null; $("signImgPrev").hidden = true; $("signDropTxt").hidden = false; status("Na obrázku sme nenašli podpis. Skús fotku s tmavším perom alebo vypni odstránenie pozadia.", true, 5000); return; }
+    var m2 = 4, w = maxX - minX + 1 + 2 * m2, h = maxY - minY + 1 + 2 * m2;
+    var o2 = document.createElement("canvas"); o2.width = w; o2.height = h;
+    o2.getContext("2d").drawImage(c, minX - m2, minY - m2, w, h, 0, 0, w, h);
+    sigImg = { src: o2.toDataURL("image/png"), w: w, h: h };
+    $("signImgPrev").src = sigImg.src; $("signImgPrev").hidden = false; $("signDropTxt").hidden = true;
+  }
+  function loadSigFile(f) {
+    if (!f || !/^image\//.test(f.type)) { status("Vyber obrázok (JPG alebo PNG).", true, 3000); return; }
+    var r = new FileReader();
+    r.onload = function () { var im = new Image(); im.onload = function () { sigImgRaw = im; processSigImg(); }; im.onerror = function () { status("Tento obrázok sa nedá otvoriť.", true, 3000); }; im.src = r.result; };
+    r.readAsDataURL(f);
+  }
+  $("signDrop").onclick = function () { $("signImgFile").value = ""; $("signImgFile").click(); };
+  $("signImgFile").onchange = function () { loadSigFile(this.files[0]); };
+  $("signNoBg").onchange = processSigImg;
+  $("signDrop").addEventListener("dragover", function (e) { e.preventDefault(); this.classList.add("over"); });
+  $("signDrop").addEventListener("dragleave", function () { this.classList.remove("over"); });
+  $("signDrop").addEventListener("drop", function (e) { e.preventDefault(); e.stopPropagation(); this.classList.remove("over"); loadSigFile(e.dataTransfer.files[0]); });
+  function openSignPad(keepMode) {
     $("signBack").hidden = false;
+    if (!keepMode) { sigImg = null; sigImgRaw = null; $("signImgPrev").hidden = true; $("signDropTxt").hidden = false; setSigMode("draw"); return; }
     var r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.height * dpr);
     pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2987,6 +3057,12 @@ button.filebtn { font-weight: 700; }
   $("signClear").onclick = function () { pctx.clearRect(0, 0, pad.width, pad.height); padHas = false; };
   $("signCancel").onclick = function () { $("signBack").hidden = true; };
   $("signSave").onclick = function () {
+    if (sigMode === "img") {
+      if (!sigImg) { status("Najprv vyber obrázok podpisu.", true, 2500); return; }
+      var si = sigImg, sl = getSigns(); sl.unshift(si); sl = sl.slice(0, 5);
+      try { localStorage.setItem(SIGN_KEY, JSON.stringify(sl)); } catch (e) { sl = sl.slice(0, 2); store(SIGN_KEY, JSON.stringify(sl)); }
+      $("signBack").hidden = true; placeSign(si); return;
+    }
     if (!padHas) { status("Najprv sa podpíš do rámčeka.", true, 2500); return; }
     // orežeme prázdne okraje
     var d = pctx.getImageData(0, 0, pad.width, pad.height).data, minX = pad.width, minY = pad.height, maxX = 0, maxY = 0;
