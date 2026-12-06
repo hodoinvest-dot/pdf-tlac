@@ -332,6 +332,8 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .page-doc table { border-collapse: collapse; margin: .6em 0; max-width: 100%; }
 .page-doc td, .page-doc th { border: 1px solid #999; padding: 4px 8px; vertical-align: top; }
 .page-doc img { max-width: 100%; height: auto; }
+.p2w-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.p2w-btn .w-ico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: var(--word); color: #fff; font-size: 11px; font-weight: 800; }
 
 /* Excel */
 .fbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
@@ -662,7 +664,7 @@ button.filebtn { font-weight: 700; }
           <rect x="9" y="19" width="14" height="10" rx="1" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.4"/>
         </svg>
         <div style="min-width:0">
-          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v28 · <b>beta</b></button></h1>
+          <h1>PDF Tlač <button type="button" class="ver" id="aboutBtn" title="O aplikácii">v29 · <b>beta</b></button></h1>
           <div class="file-name" id="fileName">PDF, Word a Excel</div>
         </div>
       </div>
@@ -703,6 +705,7 @@ button.filebtn { font-weight: 700; }
     <div class="tools" id="toolsPdf" hidden>
       <span class="seg" role="tablist"><button type="button" data-pview="pages" class="on">Strany a tlač</button><button type="button" data-pview="edit">Upraviť PDF</button></span>
       <button type="button" class="find-open" data-find title="Hľadať v PDF (Ctrl+F)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Hľadať</button>
+      <button class="small-btn p2w-btn" id="toWordBtn" type="button" title="Urobí z PDF Word dokument, ktorý môžeš prepisovať"><span class="w-ico">W</span> PDF → Word</button>
       <button class="linkish" id="appendBtn" type="button">+ Pripojiť PDF alebo fotku</button>
       <button class="linkish" id="blankBtn" type="button">+ Prázdna strana</button>
       <label for="range">Strany
@@ -953,6 +956,10 @@ button.filebtn { font-weight: 700; }
         <span class="ico" style="background:var(--excel)">X</span>
         <span><b>Nová Excel tabuľka</b><span>Zoznam, rozpočet alebo cenník so súčtami. Uložíš ako .xlsx.</span></span>
       </button>
+      <button type="button" class="new-card" id="p2wStart">
+        <span class="ico" style="background:linear-gradient(135deg,#d93025 0 50%,var(--word) 50% 100%);font-size:11px;letter-spacing:-.5px">P→W</span>
+        <span><b>PDF → Word</b><span>Vyber PDF a urobím z neho Word, v ktorom môžeš prepisovať text.</span></span>
+      </button>
       <button type="button" class="new-card" id="batchBtn">
         <span class="ico" style="background:var(--accent)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span>
         <span><b>Hromadná tlač PDF</b><span>Vyber naraz viac PDF (napr. faktúry). Vytlačia sa všetky za sebou jedným kliknutím.</span></span>
@@ -1057,6 +1064,7 @@ button.filebtn { font-weight: 700; }
 <input type="file" id="file" multiple accept=".xml,.isdoc,text/xml,application/xml,.jpg,.jpeg,.png,.webp,.gif,.bmp,image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx,.xlsm,.xls,.csv,.ods,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden>
 <input type="file" id="fileAppend" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="p2wFile" accept=".pdf,application/pdf" hidden>
 <input type="file" id="fileImage" accept="image/*" hidden>
 <div class="pop" id="pop" hidden></div>
 <div id="status" class="status" role="status" hidden></div>
@@ -1087,7 +1095,7 @@ button.filebtn { font-weight: 700; }
 
 <div class="modal-back" id="aboutBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
-    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v28 · beta</span></h3>
+    <h3 id="aboutTitle">PDF Tlač <span style="font-weight:500;color:var(--muted)">v29 · beta</span></h3>
     <p>Bezplatná apka na otvorenie, úpravu, tlač a uloženie PDF, Word a Excel súborov. Funguje aj bez internetu.</p>
     <p>Je to <b>beta verzia</b>. Ešte ju vylepšujeme, preto sa môže stať, že niečo nebude fungovať dokonale. Dôležité súbory si pred úpravou skopíruj.</p>
     <p id="aboutContact" class="small"></p>
@@ -1476,6 +1484,7 @@ button.filebtn { font-weight: 700; }
     else if (m.pt === "state") { t.title = m.title || ""; t.kind = m.kind || "start"; t.dirty = !!m.dirty; render(t); }
     else if (m.pt === "openNew") { (m.files || []).forEach(function (f, i) { var nt = newTab({ pt: "open", file: f, handle: (m.handles && m.handles[i]) || null }); flush(nt); }); }
     else if (m.pt === "newDoc") { newTab({ pt: "new", what: m.what }); }
+    else if (m.pt === "docHtml") { newTab({ pt: "docHtml", html: m.html, name: m.name, page: m.page, note: m.note }); }
     else if (m.pt === "closeMe") {   // karta hromadnej tlače sa po tlači sama zavrie
       if (tabs.indexOf(t) >= 0) { var bk = t.back && tabs.indexOf(t.back) >= 0 ? t.back : null; t.dirty = false; closeTab(t); if (bk) activate(bk); }
     }
@@ -1859,6 +1868,13 @@ button.filebtn { font-weight: 700; }
 
   /* ---------- Fotky → PDF ---------- */
   $("imgBtn").addEventListener("click", function () { $("fileImg").value = ""; $("fileImg").click(); });
+  var p2wAuto = false;
+  $("p2wStart").addEventListener("click", function () { $("p2wFile").value = ""; $("p2wFile").click(); });
+  $("p2wFile").addEventListener("change", function () {
+    var f = $("p2wFile").files[0]; if (!f) return;
+    if (kindOf(f) !== "pdf") { status("Vyber súbor PDF.", true, 4000); return; }
+    p2wAuto = true; openPdf(f);
+  });
   $("fileImg").addEventListener("change", function () {
     var f = [].slice.call($("fileImg").files).filter(function (x) { return kindOf(x) === "img"; });
     if (f.length) openImages(f); else if ($("fileImg").files.length) status("Vyber fotky vo formáte JPG alebo PNG.", true, 5000);
@@ -1972,7 +1988,9 @@ button.filebtn { font-weight: 700; }
       setPdfView("pages");
       status(null);
       ensureFont();
+      if (p2wAuto) { p2wAuto = false; setTimeout(pdfToWord, 50); }
     }).catch(function (err) {
+      p2wAuto = false;
       if (token !== loadToken) return;
       console.error(err);
       if (err && err.name === "PasswordException") { status("Otváranie zrušené.", false, 3000); setMode("start"); return; }
@@ -3457,6 +3475,7 @@ button.filebtn { font-weight: 700; }
     return out.length ? out : null;
   }
   function grpName(g) { return g.length === 1 ? "strana-" + (g[0] + 1) : "strany-" + (g[0] + 1) + "-" + (g[g.length - 1] + 1); }
+  $("toWordBtn").addEventListener("click", function () { pdfToWord(); });
   $("splitBtn").addEventListener("click", function () {
     if (mode !== "pdf" || !pages.length) return;
     commitTextEditor();
@@ -4370,7 +4389,7 @@ button.filebtn { font-weight: 700; }
           if (tag === "IMG") {
             var bytes = dataUriBytes(n.getAttribute("src"));
             if (bytes) {
-              var w = n.naturalWidth || n.width || 300, h = n.naturalHeight || n.height || 200, max = 600;
+              var aw = +n.getAttribute("width"), w = aw || n.naturalWidth || n.width || 300, h = aw && n.naturalWidth ? Math.round(aw * n.naturalHeight / n.naturalWidth) : (n.naturalHeight || n.height || 200), max = 600;
               if (w > max) { h = Math.round(h * max / w); w = max; }
               try { out.push(new D.ImageRun({ data: bytes, transformation: { width: w, height: h } })); } catch (e) {}
             }
@@ -4459,7 +4478,7 @@ button.filebtn { font-weight: 700; }
       // voľný text a inline prvky zoskupíme do odsekov, bloky spracujeme samostatne
       function blockChildren(parent, out, level) {
         var buf = document.createElement("p");
-        function flush() { if (buf.childNodes.length && buf.textContent.trim() + buf.querySelectorAll("img").length) { block(buf, out, level); } buf = document.createElement("p"); }
+        function flush() { if (buf.childNodes.length && (buf.textContent.trim() || buf.querySelectorAll("img").length)) { block(buf, out, level); } buf = document.createElement("p"); }
         parent.childNodes.forEach(function (n) {
           var isBlock = n.nodeType === 1 && /^(P|DIV|H[1-6]|UL|OL|TABLE|BLOCKQUOTE|PRE)$/.test(n.tagName);
           if (isBlock) { flush(); block(n, out, level); } else buf.appendChild(n.cloneNode(true));
@@ -4476,6 +4495,323 @@ button.filebtn { font-weight: 700; }
         sections: [{ properties: { page: { margin: docPage && docPage.margins ? docPage.margins : { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: children }]
       });
       return D.Packer.toBlob(doc);
+    });
+  }
+
+  /* =====================================================================
+     PDF → WORD: z textu PDF poskladá odseky, nadpisy, tabuľky a obrázky
+     ===================================================================== */
+  var P2W_FONTS = [[/times/i, "Times New Roman"], [/arial|helvetica|liberationsans|arimo/i, "Arial"], [/calibri|carlito/i, "Calibri"], [/cambria|caladea/i, "Cambria"],
+    [/courier|cousine|liberationmono/i, "Courier New"], [/verdana/i, "Verdana"], [/georgia/i, "Georgia"], [/tahoma/i, "Tahoma"], [/trebuchet/i, "Trebuchet MS"],
+    [/segoe/i, "Segoe UI"], [/garamond/i, "Garamond"], [/dejavu/i, "DejaVu Sans"], [/roboto/i, "Roboto"], [/opensans/i, "Open Sans"]];
+  function p2wFont(page, id, cache) {
+    if (cache[id]) return cache[id];
+    var f = null; try { f = page.commonObjs.get(id); } catch (e) {}
+    var n = ((f && f.name) || "").replace(/^[A-Z]{6}\+/, ""), fam = "";
+    for (var i = 0; i < P2W_FONTS.length; i++) if (P2W_FONTS[i][0].test(n.replace(/[\s_-]/g, ""))) { fam = P2W_FONTS[i][1]; break; }
+    return (cache[id] = { b: !!(f && (f.bold || f.black)) || /bold|black|heavy|semibold|demi/i.test(n), i: !!(f && f.italic) || /italic|oblique/i.test(n), fam: fam });
+  }
+  // farba písma: z vykreslenej strany zoberieme najtmavšie body pod textom
+  function p2wInk(img, W, H, S, x, y, w, h) {
+    var x0 = Math.max(0, Math.floor(x * S)), y0 = Math.max(0, Math.floor(y * S)), x1 = Math.min(W, Math.ceil((x + w) * S)), y1 = Math.min(H, Math.ceil((y + h) * S));
+    if (x1 - x0 < 1 || y1 - y0 < 1) return "";
+    var step = Math.max(1, Math.round(Math.sqrt((x1 - x0) * (y1 - y0) / 900))), px = [], r, c, o;
+    for (r = y0; r < y1; r += step) for (c = x0; c < x1; c += step) { o = (r * W + c) * 4; px.push([0.3 * img[o] + 0.59 * img[o + 1] + 0.11 * img[o + 2], img[o], img[o + 1], img[o + 2]]); }
+    if (px.length < 4) return "";
+    px.sort(function (a, b) { return a[0] - b[0]; });
+    var lo = px[0][0], bg = px[Math.floor(px.length * 0.9)][0];
+    if (bg - lo < 50) return "";
+    var thr = lo + 0.3 * (bg - lo), R = 0, G = 0, B = 0, n = 0;
+    for (var i = 0; i < px.length && px[i][0] <= thr; i++) { R += px[i][1]; G += px[i][2]; B += px[i][3]; n++; }
+    R /= n; G /= n; B /= n;
+    var mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+    if (mx < 75 || (mx - mn < 28 && mx < 105)) return "";
+    if (mx - mn < 28) { var g = Math.round((R + G + B) / 3); R = G = B = g; }
+    return "#" + [R, G, B].map(function (v) { return ("0" + Math.round(v).toString(16)).slice(-2); }).join("");
+  }
+  function p2wEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  // Prečíta jednu stranu: riadky textu (s písmom, veľkosťou, farbou) a obrázky
+  function p2wReadPage(lib, e) {
+    var D = docs[e.d];
+    return D.pdf.getPage(e.n).then(function (page) {
+      var vp = page.getViewport({ scale: 1, rotation: totalRot(e) });
+      var S = Math.min(2, 2400 / Math.max(vp.width, vp.height));
+      var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.floor(vp.width * S)); cv.height = Math.max(1, Math.floor(vp.height * S));
+      var ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      return Promise.all([page.getTextContent(), page.getOperatorList(),
+        page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: S, rotation: totalRot(e) }) }).promise]).then(function (r) {
+        var tc = r[0], ol = r[1], img = ctx.getImageData(0, 0, cv.width, cv.height).data, fc = {}, items = [];
+        tc.items.forEach(function (it) {
+          if (!it.str || !it.str.replace(/\s+/g, "")) return;
+          var t = lib.Util.transform(vp.transform, it.transform), size = Math.hypot(t[2], t[3]);
+          if (size < 2) return;
+          var w = it.width * vp.scale; if (Math.abs(t[1]) > Math.abs(t[0])) w = it.width; // otočený text
+          var f = p2wFont(page, it.fontName, fc);
+          items.push({ s: it.str, x: t[4], y: t[5], x1: t[4] + w, size: size, b: f.b, i: f.i, fam: f.fam,
+            c: p2wInk(img, cv.width, cv.height, S, t[4], t[5] - size * 0.8, w, size * 0.95) });
+        });
+        // „tučné“ písmo urobené dvojitým vypísaním toho istého textu: necháme jeden, označený ako tučný
+        var seen = {};
+        items = items.filter(function (it) {
+          var k = it.s + "|" + Math.round(it.y / 2), arr = seen[k] || (seen[k] = []);
+          for (var j = 0; j < arr.length; j++) if (Math.abs(arr[j].x - it.x) < it.size * 0.25 && Math.abs(arr[j].y - it.y) < it.size * 0.25) { arr[j].b = true; return false; }
+          arr.push(it); return true;
+        });
+        // obrázky: sledujeme maticu a vyrežeme ich z vykreslenej strany
+        var OPS = lib.OPS, fn = ol.fnArray, ar = ol.argsArray, ctm = [1, 0, 0, 1, 0, 0], st = [], imgs = [], dots = [];
+        for (var i = 0; i < fn.length; i++) {
+          var op = fn[i];
+          if (op === OPS.save) st.push(ctm.slice());
+          else if (op === OPS.restore) ctm = st.pop() || ctm;
+          else if (op === OPS.transform) ctm = lib.Util.transform(ctm, ar[i]);
+          else if (op === OPS.paintFormXObjectBegin) { st.push(ctm.slice()); if (ar[i] && ar[i][0]) ctm = lib.Util.transform(ctm, ar[i][0]); }
+          else if (op === OPS.paintFormXObjectEnd) ctm = st.pop() || ctm;
+          else if (op === OPS.constructPath && ar[i] && ar[i][1] && ar[i][1].length >= 4 && ar[i][1].length < 400) {
+            // malé vyplnené tvary = odrážky zoznamu nakreslené ako grafika
+            var co = ar[i][1], mm;
+            if (ar[i][0].length === 1 && ar[i][0][0] === OPS.rectangle) mm = [co[0], co[0] + co[2], co[1], co[1] + co[3]];
+            else { mm = [1e9, -1e9, 1e9, -1e9]; for (var q = 0; q + 1 < co.length; q += 2) { mm[0] = Math.min(mm[0], co[q]); mm[1] = Math.max(mm[1], co[q]); mm[2] = Math.min(mm[2], co[q + 1]); mm[3] = Math.max(mm[3], co[q + 1]); } }
+            var mt = lib.Util.transform(vp.transform, ctm), pa = lib.Util.applyTransform([mm[0], mm[2]], mt), pb = lib.Util.applyTransform([mm[1], mm[3]], mt); // [minX, maxX, minY, maxY]
+            var dw = Math.abs(pb[0] - pa[0]), dh = Math.abs(pb[1] - pa[1]);
+            if (dw >= 1.2 && dh >= 1.2 && dw <= 9 && dh <= 9 && Math.abs(dw - dh) < 2) dots.push({ x: Math.max(pa[0], pb[0]), y: (pa[1] + pb[1]) / 2 });
+          }
+          else if (op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject || op === OPS.paintImageXObjectRepeat || op === OPS.paintJpegXObject) {
+            var m = lib.Util.transform(vp.transform, ctm), xs = [], ys = [];
+            [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (p) { var q = lib.Util.applyTransform(p, m); xs.push(q[0]); ys.push(q[1]); });
+            var bx = { x0: Math.max(0, Math.min.apply(0, xs)), y0: Math.max(0, Math.min.apply(0, ys)), x1: Math.min(vp.width, Math.max.apply(0, xs)), y1: Math.min(vp.height, Math.max.apply(0, ys)) };
+            if (bx.x1 - bx.x0 >= 20 && bx.y1 - bx.y0 >= 14) imgs.push(bx);
+          }
+        }
+        var chars = items.reduce(function (a, it) { return a + it.s.length; }, 0);
+        var full = vp.width * vp.height;
+        imgs = imgs.filter(function (b, k) {
+          if (chars > 30 && (b.x1 - b.x0) * (b.y1 - b.y0) > full * 0.8) return false; // pozadie strany
+          for (var j = 0; j < k; j++) { var a = imgs[j]; if (Math.abs(a.x0 - b.x0) < 2 && Math.abs(a.y0 - b.y0) < 2 && Math.abs(a.x1 - b.x1) < 2) return false; }
+          return true;
+        });
+        function crop(b) {
+          var c2 = document.createElement("canvas"), w = Math.round((b.x1 - b.x0) * S), h = Math.round((b.y1 - b.y0) * S);
+          c2.width = Math.max(1, w); c2.height = Math.max(1, h);
+          c2.getContext("2d").drawImage(cv, Math.round(b.x0 * S), Math.round(b.y0 * S), w, h, 0, 0, w, h);
+          return w * h > 250000 ? c2.toDataURL("image/jpeg", 0.88) : c2.toDataURL("image/png");
+        }
+        var res = { w: vp.width, h: vp.height, items: items, imgs: [], scan: chars < 15, dots: dots };
+        if (res.scan) res.imgs.push({ x0: 0, y0: 0, x1: vp.width, y1: vp.height, src: cv.toDataURL("image/jpeg", 0.85) });
+        else imgs.forEach(function (b) { b.src = crop(b); res.imgs.push(b); });
+        cv.width = cv.height = 1;
+        return res;
+      });
+    });
+  }
+
+  function p2wHtml(pgs) {
+    // hlavné písmo a veľkosť dokumentu (podľa počtu znakov)
+    var sz = {}, fm = {};
+    pgs.forEach(function (p) { p.items.forEach(function (it) { var k = Math.round(it.size * 2) / 2; sz[k] = (sz[k] || 0) + it.s.length; if (it.fam) fm[it.fam] = (fm[it.fam] || 0) + it.s.length; }); });
+    function top(o) { var b = null; for (var k in o) if (b === null || o[k] > o[b]) b = k; return b; }
+    var body = +(top(sz) || 11), fam = top(fm) || "";
+    var out = [], first = null;
+    function runsHtml(its, opt) {
+      var parts = [], prev = null;
+      its.forEach(function (it, k) {
+        var t = it.s;
+        if (prev) {
+          var gap = it.x - prev.x1;
+          if (gap > Math.min(it.size, prev.size) * 0.12 && !/\s$/.test(prev.s) && !/^\s/.test(t)) t = " " + t;
+        }
+        prev = it;
+        var css = [];
+        if (Math.abs(it.size - body) > 0.6) css.push("font-size:" + (Math.round(it.size * 2) / 2) + "pt");
+        if (it.fam && it.fam !== fam) css.push("font-family:'" + it.fam + "'");
+        if (it.c) css.push("color:" + it.c); else if (opt && opt.head) css.push("color:#000000");
+        var key = css.join(";") + "|" + it.b + "|" + it.i, last = parts[parts.length - 1];
+        if (last && last.key === key) last.t += t; else parts.push({ key: key, t: t, css: css, b: it.b, i: it.i });
+      });
+      return parts.map(function (q) {
+        var h = p2wEsc(q.t);
+        if (q.css.length) h = '<span style="' + q.css.join(";") + '">' + h + "</span>";
+        if (q.i) h = "<i>" + h + "</i>";
+        if (q.b) h = "<b>" + h + "</b>";
+        return h;
+      }).join("").replace(/<\/b><b>/g, "").replace(/<\/i><i>/g, "");
+    }
+    var BUL = /^[•●▪◦■□◆►‣∙·–\-\uf0b7\uf0a7\uf0a8\uf076\uf0d8\uf0fc\uf0e0o]$/;
+    pgs.forEach(function (pg, pi) {
+      // 1. riadky
+      var its = pg.items.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }), lines = [];
+      its.forEach(function (it) {
+        var L = lines[lines.length - 1];
+        if (L && Math.abs(it.y - L.y) <= 0.5 * Math.min(it.size, L.size)) { L.its.push(it); L.size = Math.max(L.size, it.size); }
+        else lines.push({ y: it.y, size: it.size, its: [it] });
+      });
+      lines.forEach(function (L) {
+        L.its.sort(function (a, b) { return a.x - b.x; });
+        // hlavná veľkosť riadku = podľa najviac znakov
+        var cnt = {}; L.its.forEach(function (it) { var k = Math.round(it.size * 2) / 2; cnt[k] = (cnt[k] || 0) + it.s.length; }); L.size = +top(cnt);
+        L.segs = [];
+        L.its.forEach(function (it) {
+          var sg = L.segs[L.segs.length - 1];
+          var lone = sg && sg.its.length === 1 && BUL.test(sg.its[0].s.trim());
+          if (sg && (it.x - sg.x1 <= Math.max(5, 1.25 * L.size) || lone)) { sg.its.push(it); sg.x1 = Math.max(sg.x1, it.x1); }
+          else L.segs.push({ x0: it.x, x1: it.x1, its: [it] });
+        });
+        L.x0 = L.segs[0].x0; L.x1 = L.segs[L.segs.length - 1].x1;
+        L.text = L.its.map(function (it) { return it.s; }).join(" ").trim();
+      });
+      // čísla strán v hlavičke a päte vynecháme
+      lines = lines.filter(function (L) { return !((L.y < pg.h * 0.08 || L.y > pg.h * 0.93) && /^(strana|str\.|page|stránka)?\s*\d{1,4}(\s*(z|\/|of|ze)\s*\d{1,4})?\.?$/i.test(L.text)); });
+      // okraje textu
+      var xs0 = lines.map(function (L) { return L.x0; }).sort(function (a, b) { return a - b; });
+      var long = lines.filter(function (L) { return L.text.length > 25; });
+      var Lm = xs0.length ? xs0[Math.floor(xs0.length * 0.1)] : 56;
+      var Rm = (long.length ? long : lines).reduce(function (a, L) { return Math.max(a, L.x1); }, 0) || pg.w - 56;
+      var mid = (Lm + Rm) / 2;
+      if (!first) first = { L: Lm, R: Rm, T: lines.length ? lines[0].y - lines[0].size : 56, w: pg.w };
+      // 2. bloky: riadky a obrázky podľa výšky
+      var blocks = lines.map(function (L) { return { y: L.y - L.size, line: L }; });
+      pg.imgs.forEach(function (b) { blocks.push({ y: b.y0, img: b }); });
+      blocks.sort(function (a, b) { return a.y - b.y; });
+      var para = null, table = null, list = null;
+      function endPara() {
+        if (!para) return;
+        var p = para; para = null;
+        var html = runsHtml(p.its, { head: p.head }), tag = "p", style = [];
+        if (p.bullet) { if (!list) { list = []; } list.push(html); return; }
+        endList();
+        var allB = p.its.every(function (it) { return it.b; });
+        if (p.size >= body * 1.5) tag = "h1"; else if (p.size >= body * 1.2) tag = "h2"; else if (allB && p.lines === 1 && p.size >= body * 1.05 && html.length < 400) tag = "h3";
+        if (tag !== "p" && !p.head) html = runsHtml(p.its, { head: true });
+        var lw = p.x1 - p.x0;
+        if (p.lines <= 3 && Math.abs((p.x0 + p.x1) / 2 - mid) < Math.max(4, 1.2 * p.size) && p.x0 > Lm + 2 * p.size && lw < (Rm - Lm) * 0.85) style.push("text-align:center");
+        else if (Math.abs(p.x1 - Rm) < 1.5 * p.size && p.x0 > mid && p.lines <= 3) style.push("text-align:right");
+        else {
+          if (p.x0 > Lm + 1.5 * p.size && !p.first) style.push("margin-left:" + Math.round(p.x0 - Lm) + "pt");
+          if (p.lines >= 3 && p.rag < 1.5) style.push("text-align:justify");
+        }
+        out.push("<" + tag + (style.length ? ' style="' + style.join(";") + '"' : "") + ">" + html + "</" + tag + ">");
+      }
+      function endList() { if (list) { out.push("<ul>" + list.map(function (h) { return "<li>" + h + "</li>"; }).join("") + "</ul>"); list = null; } }
+      function endTable() {
+        if (!table) return;
+        var rows = table; table = null;
+        if (rows.length < 2) {   // jeden riadok s medzerou: ostane ako odsek
+          var L = rows[0], h = L.segs.map(function (sg) { return runsHtml(sg.its); }).join("  ");
+          out.push('<p' + (L.x0 > mid ? ' style="text-align:right"' : "") + ">" + h + "</p>");
+          return;
+        }
+        var segs = []; rows.forEach(function (L) { L.segs.forEach(function (sg) { segs.push(sg); }); });
+        segs.sort(function (a, b) { return a.x0 - b.x0; });
+        var cols = [];
+        segs.forEach(function (sg) { var c = cols[cols.length - 1]; if (c && sg.x0 <= c.x1 + 2) c.x1 = Math.max(c.x1, sg.x1); else cols.push({ x0: sg.x0, x1: sg.x1 }); });
+        // stĺpec zarovnaný doprava: pravé okraje sedia, ľavé nie
+        cols.forEach(function (c) {
+          var a0 = [], a1 = [];
+          rows.forEach(function (L) { L.segs.forEach(function (sg) { var cx = (sg.x0 + sg.x1) / 2; if (cx >= c.x0 - 1 && cx <= c.x1 + 1) { a0.push(sg.x0); a1.push(sg.x1); } }); });
+          var sp = function (a) { return a.length ? Math.max.apply(0, a) - Math.min.apply(0, a) : 0; };
+          c.right = a1.length > 1 && sp(a1) < 2.5 && sp(a0) > 2.5;
+          c.center = !c.right && a1.length > 1 && sp(a0) > 2.5 && sp(a1) > 2.5 && (function () { var m = a0.map(function (v, i) { return (v + a1[i]) / 2; }); return sp(m) < 2.5; })();
+        });
+        var h = "<table><tbody>";
+        rows.forEach(function (L) {
+          var cells = cols.map(function () { return null; });
+          L.segs.forEach(function (sg) {
+            var cx = (sg.x0 + sg.x1) / 2, ci = 0;
+            for (var k = 0; k < cols.length; k++) if (cx >= cols[k].x0 - 1 && cx <= cols[k].x1 + 1) { ci = k; break; }
+            if (cells[ci]) cells[ci].its = cells[ci].its.concat(sg.its); else cells[ci] = { its: sg.its.slice(), x0: sg.x0, x1: sg.x1 };
+            cells[ci].x1 = Math.max(cells[ci].x1, sg.x1);
+          });
+          h += "<tr>" + cells.map(function (c, k) {
+            if (!c) return "<td></td>";
+            var al = cols[k].right ? "right" : cols[k].center ? "center" : "";
+            return "<td" + (al ? ' style="text-align:' + al + '"' : "") + ">" + runsHtml(c.its) + "</td>";
+          }).join("") + "</tr>";
+        });
+        out.push(h + "</tbody></table>");
+      }
+      var prevL = null;
+      blocks.forEach(function (bk) {
+        if (bk.img) {
+          endPara(); endTable(); endList();
+          var b = bk.img, w = Math.round((b.x1 - b.x0) * 4 / 3), al = "";
+          if (Math.abs((b.x0 + b.x1) / 2 - pg.w / 2) < 20 && !pg.scan) al = ' style="text-align:center"';
+          else if (b.x0 > pg.w / 2) al = ' style="text-align:right"';
+          out.push("<p" + al + '><img src="' + b.src + '" width="' + w + '" alt=""></p>');
+          prevL = null; return;
+        }
+        var L = bk.line;
+        if (L.segs.length >= 2) {
+          endPara(); endList();
+          if (table && prevL && L.y - prevL.y > 3 * L.size) endTable();
+          if (!table) table = [];
+          table.push(L); prevL = L; return;
+        }
+        endTable();
+        var t0 = L.its[0].s.trim(), dot = (pg.dots || []).some(function (d) { return d.x < L.x0 - 1 && d.x > L.x0 - 3 * L.size && Math.abs(d.y - (L.y - L.size * 0.33)) < L.size * 0.5; });
+        var bul = dot || (BUL.test(t0) && (t0 !== "o" || L.its.length > 1)) || /^[•●▪◦■►‣\uf0b7\uf0a7]\s/.test(L.text);
+        var its = L.its;
+        if (bul) {
+          its = its.slice();
+          if (BUL.test(t0)) its.shift(); else its[0] = Object.assign({}, its[0], { s: its[0].s.replace(/^\s*[•●▪◦■►‣\uf0b7\uf0a7]\s*/, "") });
+          if (!its.length) { prevL = L; return; }
+        }
+        var cont = para && !bul && prevL && Math.abs(L.size - para.size) < 0.6 && L.y - prevL.y < 1.75 * L.size &&
+          prevL.x1 >= Rm - 3.5 * L.size && Math.abs(L.x0 - para.xb) < 2 * L.size && !/^\d+[.)]\s/.test(L.text);
+        if (cont) {
+          var last = para.its[para.its.length - 1], nx = its[0];
+          if (/[a-záäčďéíĺľňóôŕšťúýž]-$/i.test(last.s) && /^[a-záäčďéíĺľňóôŕšťúýž]/.test(nx.s)) {
+            para.its[para.its.length - 1] = Object.assign({}, last, { s: last.s.slice(0, -1) });
+            para.its.push(Object.assign({}, nx, { x: -1e9 }));
+            para.its = para.its.concat(its.slice(1));
+          } else {
+            para.its.push(Object.assign({}, nx, { s: " " + nx.s.replace(/^\s+/, ""), x: -1e9 }));
+            para.its = para.its.concat(its.slice(1));
+          }
+          para.rag = Math.max(para.rag || 0, Rm - prevL.x1);
+          para.lines++; para.x1 = Math.max(para.x1, L.x1); para.xb = L.x0;
+          if (para.lines === 2) para.first = L.x0 < para.x0 - 2;
+        } else {
+          endPara();
+          para = { its: its.slice(), size: L.size, x0: its[0].x, x1: L.x1, xb: bul ? its[0].x : L.x0, lines: 1, bullet: bul };
+        }
+        prevL = L;
+      });
+      endPara(); endTable(); endList();
+    });
+    if (!out.length) out.push("<p><br></p>");
+    var page = { font: fam || "Calibri", size: body };
+    if (first) {
+      var cl = function (v) { return Math.round(Math.max(400, Math.min(2200, v * 20))); };
+      page.margins = { top: cl(first.T), bottom: cl(first.T), left: cl(first.L), right: cl(first.w - first.R) };
+    }
+    return { html: out.join(""), page: page };
+  }
+
+  function pdfToWord() {
+    if (!pdfOpen()) { status("Najprv otvor PDF.", true, 3000); return; }
+    var list = pages.filter(function (e) { return e.d >= 0; });
+    if (!list.length) { status("V PDF nie je žiadna strana s obsahom.", true, 3000); return; }
+    var name = baseName(pdfName) + ".docx", got = [], scans = 0;
+    status("Prevádzam PDF na Word…");
+    getPdfLib().then(function (lib) {
+      var chain = Promise.resolve();
+      list.forEach(function (e, k) {
+        chain = chain.then(function () {
+          status("Prevádzam na Word: strana " + (k + 1) + " z " + list.length + "…");
+          return p2wReadPage(lib, e).then(function (r) { if (r.scan) scans++; got.push(r); });
+        });
+      });
+      return chain;
+    }).then(function () {
+      var r = p2wHtml(got);
+      var msg = scans === list.length ? "Toto PDF je sken (fotka papiera), text sa z neho zatiaľ vytiahnuť nedá. Strany sú vo Worde ako obrázky."
+        : scans ? "Hotovo. " + scans + " " + (scans === 1 ? "strana je sken, je vo Worde ako obrázok." : "strany sú sken, sú vo Worde ako obrázky.") + " Ostatný text môžeš prepisovať."
+        : "Hotovo. Toto je Word z tvojho PDF. Môžeš ho prepisovať a uložiť ako .docx.";
+      if (inTab) { parent.postMessage({ pt: "docHtml", html: r.html, name: name, page: r.page, note: msg }, "*"); status("Word je otvorený na novej karte hore.", false, 4000); }
+      else { saveHandle = null; showDoc(r.html, name, r.page); setDirty(true); status(msg, false, 6000); }
+    }).catch(function (err) {
+      console.error(err);
+      status("PDF sa nepodarilo previesť na Word.", true, 5000);
     });
   }
 
@@ -6219,6 +6555,7 @@ button.filebtn { font-weight: 700; }
     if (mode === "notes") opt("TXT", "Textový súbor (.txt)", "Otvorí sa v každom počítači aj v Poznámkovom bloku Windows.", function () { doSave(true); });
     if (mode === "pdf") {
       opt("PDF", "Uložiť kópiu PDF", "Uloží PDF aj so všetkými úpravami pod novým názvom.", function () { doSave(true); });
+      opt("W", "PDF → Word (.docx)", "Urobí z PDF Word, v ktorom môžeš prepisovať text.", pdfToWord);
       opt("↓", "Zmenšiť PDF", "Menší súbor, ktorý prejde aj cez e-mail.", function () { $("shrinkBtn").click(); });
       opt("✂", "Rozdeliť PDF", "Každá strana alebo vybrané strany ako samostatné PDF.", function () { $("splitBtn").click(); });
     }
@@ -6881,6 +7218,7 @@ button.filebtn { font-weight: 700; }
         else newSheet();
       }
       else if (m.pt === "status" && m.text) { status(m.text, true, 7000); }
+      else if (m.pt === "docHtml") { saveHandle = null; showDoc(m.html, m.name, m.page); setDirty(true); if (m.note) status(m.note, false, 6000); }
       else if (m.pt === "export") {
         var reply = function (msg) { parent.postMessage({ pt: "exported", msg: msg }, "*"); };
         var asFile = function (p, name, type) { return p.then(function (b) { var blob = b instanceof Blob ? b : new Blob([b], { type: type }); reply({ pt: "open", file: new File([blob], name, { type: type }), dirty: dirty }); }); };
@@ -6958,7 +7296,7 @@ button.filebtn { font-weight: 700; }
     var data = {
       hodnotenie: rateVal, text: $("rateText").value.trim(), email: $("rateMail").value.trim(),
       _subject: "PDF Tlač – hodnotenie " + rateVal + "/5", _template: "table", _captcha: "false",
-      verzia: "v28", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
+      verzia: "v29", zariadenie: /Mobi|Android/i.test(navigator.userAgent) ? "mobil" : "pc", jazyk: navigator.language || ""
     };
     window.ptTrack && window.ptTrack("hodnotenie-" + rateVal);
     function thanks() {
