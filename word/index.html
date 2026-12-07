@@ -1097,6 +1097,7 @@ button.filebtn { font-weight: 700; }
 <div class="ctxmenu" id="xMenu" hidden role="menu">
   <button type="button" data-xm="copy">Kopírovať</button>
   <button type="button" data-xm="cut">Vystrihnúť</button>
+  <button type="button" data-xm="paste">Vložiť</button>
   <hr>
   <button type="button" data-xm="insRow">Vložiť riadok nad</button>
   <button type="button" data-xm="insRowBelow">Vložiť riadok pod</button>
@@ -5784,22 +5785,27 @@ button.filebtn { font-weight: 700; }
     var td = e.target.closest("td"); if (!td) return;
     var cd = e.clipboardData || window.clipboardData;
     var text = cd.getData("text/plain") || "", html = cd.getData("text/html") || "";
+    if (doPaste(td, text, html)) e.preventDefault();
+  });
+  // vloženie: viac buniek -> tabuľka; jedna bunka pri písaní -> do textu, inak rovno do bunky
+  function doPaste(td, text, html) {
     var multi = /<table[\s>]/i.test(html) || text.indexOf("\t") >= 0 || /\n./.test(text.replace(/\r/g, ""));
-    if (!multi) {
-      if (html && /data-pdftlac/.test(html)) {
-        // jedna bunka z tejto apky: vložíme aj formát
-      } else { e.preventDefault(); document.execCommand("insertText", false, text); return; }
+    if (!multi && !(html && /data-pdftlac/.test(html))) {
+      if (td.dataset.edited) { document.execCommand("insertText", false, text.replace(/\r?\n$/, "")); return true; }
     }
-    e.preventDefault();
     var r0 = +td.dataset.r, c0 = +td.dataset.c, grid = null;
     // keď je označená oblasť, vkladáme do jej ľavého horného rohu
     if (!(sel.r1 === sel.r2 && sel.c1 === sel.c2)) { r0 = sel.r1; c0 = sel.c1; }
     if (/<table[\s>]/i.test(html)) { try { grid = readHtmlTable(html); if (grid) grid.html = true; } catch (er) { console.warn(er); grid = null; } }
     if (!grid || !grid.rows.length) grid = parseTsv(text);
+    if (!grid.rows.length) return true;
+    td.dataset.dead = "1";   // starý obsah bunky sa po opustení nesmie zapísať cez vložené hodnoty
     td.blur();
     pasteGrid(grid, r0, c0);
-    status("Vložené: " + grid.rows.length + " riadkov.", false, 2500);
-  });
+    status(grid.rows.length > 1 || (grid.rows[0] && grid.rows[0].length > 1) ? "Vložené: " + grid.rows.length + " riadkov." : "Vložené.", false, 2500);
+    return true;
+  }
+  window.__ptDoPaste = doPaste;
   $("fx").addEventListener("input", function () {
     var td = tds[active.r][active.c];
     curSheet().cells[active.r][active.c] = $("fx").value;
@@ -6203,6 +6209,20 @@ button.filebtn { font-weight: 700; }
     var b = e.target.closest("[data-xm]"); if (!b) return;
     xMenu.hidden = true;
     var a = b.getAttribute("data-xm");
+    if (a === "paste") {
+      refocusCell(); var tdp = document.activeElement; if (!tdp || tdp.tagName !== "TD") return;
+      var fail = function () { status("Vložiť cez menu prehliadač nedovolil. Stlač Ctrl+V.", true, 4000); };
+      if (navigator.clipboard && navigator.clipboard.read) {
+        navigator.clipboard.read().then(function (items) {
+          var it = items[0]; if (!it) return;
+          var gt = function (t) { return it.types.indexOf(t) >= 0 ? it.getType(t).then(function (bl) { return bl.text(); }) : Promise.resolve(""); };
+          return Promise.all([gt("text/plain"), gt("text/html")]).then(function (v) { delete tdp.dataset.edited; doPaste(tdp, v[0], v[1]); });
+        }).catch(function () {
+          if (navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { delete tdp.dataset.edited; doPaste(tdp, t, ""); }).catch(fail); else fail();
+        });
+      } else fail();
+      return;
+    }
     if (a === "copy" || a === "cut") { refocusCell(); var td = document.activeElement; if (td && td.tagName === "TD") delete td.dataset.edited; document.execCommand(a); return; }
     if (a === "insRow") insRow(false); else if (a === "insRowBelow") insRow(true); else if (a === "delRow") delRow();
     else if (a === "insCol") insCol(false); else if (a === "insColRight") insCol(true); else if (a === "delCol") delCol();
