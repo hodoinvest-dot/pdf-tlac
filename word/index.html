@@ -391,7 +391,11 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .calc { position: fixed; z-index: 60; right: 20px; top: 150px; width: 290px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.22); padding: 10px; outline: none; user-select: none; }
 .calc-head { display: flex; align-items: center; gap: 6px; cursor: move; padding: 0 2px 8px; font: 700 15px var(--font-body); touch-action: none; }
 .calc-head span { flex: 1; }
-.calc-head button { min-height: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: 600 13px var(--font-body); cursor: pointer; color: var(--fg); }
+.calc.calc-pip { position: static; width: auto; border: 0; border-radius: 0; box-shadow: none; padding: 10px; }
+.calc.calc-pip .calc-head { cursor: default; gap: 4px; }
+.calc.calc-pip .calc-head button { padding: 0 7px; }
+.calc.calc-pip .calc-hist { max-height: 90px; }
+.calc-head button { white-space: nowrap; min-height: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: 600 13px var(--font-body); cursor: pointer; color: var(--fg); }
 .calc-hist { max-height: 72px; overflow-y: auto; font-size: 12px; color: var(--muted); text-align: right; }
 .calc-hist div { cursor: pointer; padding: 1px 4px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .calc-hist div:hover { background: var(--accent-soft); color: var(--accent); }
@@ -1108,7 +1112,7 @@ button.filebtn { font-weight: 700; }
   <button type="button" data-xm="clearFmt">Vymazať formát</button>
 </div>
 <div id="calc" class="calc" hidden role="dialog" aria-label="Kalkulačka" tabindex="-1">
-  <div class="calc-head" id="calcHead"><span>Kalkulačka</span><button type="button" id="calcCopy" title="Skopírovať výsledok">Kopírovať</button><button type="button" id="calcClose" title="Zavrieť (Esc)" aria-label="Zavrieť">✕</button></div>
+  <div class="calc-head" id="calcHead"><span>Kalkulačka</span><button type="button" id="calcPip" title="Vytiahnuť kalkulačku von z apky. Ostane navrchu aj nad inými programami." hidden>⧉ Von</button><button type="button" id="calcCopy" title="Skopírovať výsledok">Kopírovať</button><button type="button" id="calcClose" title="Zavrieť (Esc)" aria-label="Zavrieť">✕</button></div>
   <div class="calc-hist" id="calcHist"></div>
   <div class="calc-expr" id="calcExpr">0</div>
   <div class="calc-prev" id="calcPrev">&nbsp;</div>
@@ -7516,7 +7520,8 @@ button.filebtn { font-weight: 700; }
     function copyRes() {
       var v = tryCalc(expr || "0"); if (v == null) return;
       var t = fmtN(v).replace(/\s/g, "").replace("−", "-");
-      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { status("Skopírované " + t + ". Vlož ho cez Ctrl+V.", false, 2500); }).catch(function () { status("Kopírovanie sa nepodarilo.", true, 3000); });
+      var nav = (box.ownerDocument.defaultView || window).navigator;
+      (nav.clipboard ? nav.clipboard.writeText(t) : Promise.reject()).then(function () { status("Skopírované " + t + ". Vlož ho cez Ctrl+V.", false, 2500); }).catch(function () { status("Kopírovanie sa nepodarilo.", true, 3000); });
     }
     $("calcCopy").addEventListener("click", copyRes);
     function openCalc() {
@@ -7524,13 +7529,41 @@ button.filebtn { font-weight: 700; }
       try { var ps = JSON.parse(load("pt-calc-pos") || "null"); if (ps && innerWidth > 560) { box.style.left = Math.max(4, Math.min(ps.x, innerWidth - box.offsetWidth - 4)) + "px"; box.style.top = Math.max(4, Math.min(ps.y, innerHeight - 60)) + "px"; box.style.right = "auto"; } } catch (e) {}
       render(); box.focus();
     }
-    function closeCalc() { box.hidden = true; $("calcBtn").classList.remove("on"); }
-    $("calcBtn").addEventListener("click", function () { if (box.hidden) openCalc(); else closeCalc(); });
+    function closeCalc() { if (pipWin) { var pw = pipWin; if (pw.__ptBack) pw.__ptBack(); try { pw.close(); } catch (e) {} return; } box.hidden = true; $("calcBtn").classList.remove("on"); }
+    // vytiahnuť von: samostatné malé okno navrchu (Document Picture-in-Picture v Chrome/Edge)
+    var pipBtn = $("calcPip"), pipWin = null, home = box.parentNode, home2 = box.nextSibling;
+    function pipApi() { try { return (window.top && window.top.documentPictureInPicture) || window.documentPictureInPicture || null; } catch (e) { return window.documentPictureInPicture || null; } }
+    if (pipApi()) pipBtn.hidden = false;
+    pipBtn.addEventListener("click", function () {
+      var api = pipApi(); if (!api) return;
+      if (pipWin) { var pw = pipWin; if (pw.__ptBack) pw.__ptBack(); try { pw.close(); } catch (e) {} openCalc(); return; }
+      api.requestWindow({ width: 320, height: 520 }).then(function (w) {
+        pipWin = w;
+        document.querySelectorAll("style").forEach(function (st) { var c = w.document.createElement("style"); c.textContent = st.textContent; w.document.head.appendChild(c); });
+        Array.prototype.forEach.call(document.documentElement.attributes, function (a) { try { w.document.documentElement.setAttribute(a.name, a.value); } catch (e) {} });
+        w.document.title = "Kalkulačka";
+        w.document.body.style.margin = "0"; w.document.body.style.background = "var(--surface)";
+        box.classList.add("calc-pip"); box.hidden = false; box.style.left = box.style.top = box.style.right = "";
+        pipBtn.textContent = "↩ Do apky"; pipBtn.title = "Vrátiť kalkulačku do apky";
+        w.document.body.appendChild(box); box.focus();
+        $("calcBtn").classList.add("on");
+        var back = function () {
+          if (!pipWin) return; pipWin = null; box.classList.remove("calc-pip");
+          pipBtn.textContent = "⧉ Von"; pipBtn.title = "Vytiahnuť kalkulačku von z apky. Ostane navrchu aj nad inými programami.";
+          home.insertBefore(box, home2 && home2.parentNode === home ? home2 : null);
+          box.hidden = true; $("calcBtn").classList.remove("on");
+        };
+        w.__ptBack = back;
+        w.addEventListener("pagehide", back);
+      }).catch(function () { status("Kalkulačku sa nepodarilo vytiahnuť von. Skús to v prehliadači Chrome alebo Edge.", true, 4000); });
+    });
+    $("calcBtn").addEventListener("click", function () { if (pipWin) { try { pipWin.focus(); } catch (e) {} return; } if (box.hidden) openCalc(); else closeCalc(); });
     $("calcClose").addEventListener("click", closeCalc);
     // presúvanie za hlavičku
     $("calcHead").addEventListener("pointerdown", function (e) {
       if (e.target.closest("button") || innerWidth <= 560) return;
       e.preventDefault();
+      if (pipWin) return;
       var r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
       function mv(ev) { box.style.right = "auto"; box.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - r.width)) + "px"; box.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + "px"; }
       function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); try { store("pt-calc-pos", JSON.stringify({ x: parseInt(box.style.left), y: parseInt(box.style.top) })); } catch (e) {} }
