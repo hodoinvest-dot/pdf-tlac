@@ -221,6 +221,7 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 .inst-one .primary { font-size: 17px; padding: 12px 26px; }
 .inst-one .primary.pulse { animation: instPulse 1.2s ease-in-out 4; }
 @keyframes instPulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); } }
+.inst-how a.inst-chrome { display: inline-flex; padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 .inst-how { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-top: 12px; }
 .inst-how ol { margin: 6px 0; padding-left: 22px; } .inst-how li { margin: 4px 0; } .inst-how p { margin: 4px 0; }
 .inst-strip { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 10px 14px 10px 18px; }
@@ -7126,10 +7127,12 @@ button.filebtn { font-weight: 700; }
     box.querySelectorAll("img[data-icon]").forEach(function (im) { im.src = site + im.getAttribute("data-icon") + "icon-192.png"; });
     $("instIcon").src = site + FOLDER[APP] + "icon-192.png";
     box.querySelectorAll("img").forEach(function (im) { im.addEventListener("error", function () { im.style.visibility = "hidden"; }); });
+    function chromeUrl(app) { return "intent://" + addr(app) + "?install=1#Intent;scheme=https;package=com.android.chrome;end"; }
     function addr(app) { return site.replace(/^https?:\/\//, "").replace(/\/$/, "") + "/" + FOLDER[app]; }
     function how(app, why) {
       var a = "<b>" + addr(app) + "</b>", h;
-      if (st.standalone && (android || ios)) h = "<p>Teraz si v nainštalovanej apke. Ďalšiu apku pridáš z prehliadača:</p><ol><li>Zavri apku a otvor prehliadač <b>" + (ios ? "Safari" : "Chrome") + "</b>.</li><li>Hore do adresy napíš " + a + " a ťukni na Enter (šípka).</li>" + (ios ? "<li>Dole ťukni na <b>Zdieľať</b> (štvorček so šípkou) a potom <b>Pridať na plochu</b>.</li>" : "<li>Ťukni na modré tlačidlo <b>Inštalovať</b>. Ak sa nič neukáže, ťukni vpravo hore na <b>⋮</b> a vyber <b>Pridať na plochu</b>.</li>") + "</ol><p>Na ploche budeš mať hlavnú apku aj túto vedľa seba.</p>";
+      if (st.standalone && android) h = "<p>Teraz si v nainštalovanej apke. Ďalšiu apku pridáš v prehliadači Chrome:</p><p><a class=\"primary inst-chrome\" href=\"" + chromeUrl(app) + "\">Otvoriť v Chrome</a></p><p>V Chrome už len ťukni na modré <b>Inštalovať</b> a potvrď.</p><p>Ak Chrome namiesto toho ponúka <b>Otvoriť v aplikácii PDF Tlač</b>, máš hlavnú apku nainštalovanú ešte zo staršej verzie. Vtedy hlavnú apku odinštaluj (podrž prst na ikone → Odinštalovať), najprv nainštaluj samostatné apky a hlavnú nakoniec znova z pdftlac.sk. Poznámky ostanú uložené v Chrome.</p>";
+      else if (st.standalone && (android || ios)) h = "<p>Teraz si v nainštalovanej apke. Ďalšiu apku pridáš z prehliadača:</p><ol><li>Zavri apku a otvor prehliadač <b>" + (ios ? "Safari" : "Chrome") + "</b>.</li><li>Hore do adresy napíš " + a + " a ťukni na Enter (šípka).</li>" + (ios ? "<li>Dole ťukni na <b>Zdieľať</b> (štvorček so šípkou) a potom <b>Pridať na plochu</b>.</li>" : "<li>Ťukni na modré tlačidlo <b>Inštalovať</b>. Ak sa nič neukáže, ťukni vpravo hore na <b>⋮</b> a vyber <b>Pridať na plochu</b>.</li>") + "</ol><p>Na ploche budeš mať hlavnú apku aj túto vedľa seba.</p>";
       else if (st.standalone) h = "<p>Toto okno je už nainštalovaná apka. Ďalšiu apku si nainštaluješ z prehliadača:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
       else if (ios) h = "<ol><li>Dole na obrazovke ťukni na <b>Zdieľať</b> (štvorček so šípkou hore).</li><li>Posuň sa nižšie a ťukni na <b>Pridať na plochu</b>.</li><li>Vpravo hore ťukni na <b>Pridať</b>. Hotovo, ikona je na ploche.</li></ol>";
       else if (android) h = "<ol><li>Vpravo hore ťukni na <b>⋮</b> (tri bodky).</li><li>Ťukni na <b>Pridať na plochu</b> alebo <b>Inštalovať aplikáciu</b>.</li><li>Potvrď <b>Inštalovať</b>. Hotovo, ikona je na ploche.</li></ol><p>Nevidíš v menu <b>Pridať na plochu</b>? Ťukni najprv v menu na <b>Otvoriť v Chrome</b> a skús to znova.</p>";
@@ -7191,7 +7194,7 @@ button.filebtn { font-weight: 700; }
     box.querySelectorAll("[data-inst]").forEach(function (a) {
       var app = a.getAttribute("data-inst");
       a.href = site + FOLDER[app] + "?install=1"; a.target = "_blank"; a.rel = "noopener";
-      a.addEventListener("click", function (e) { if (st.standalone) { e.preventDefault(); showHow(app); } });
+      a.addEventListener("click", function (e) { if (st.standalone) { e.preventDefault(); showHow(app); if (android) location.href = chromeUrl(app); } });
     });
     window.addEventListener("message", function (e) {
       var m = e.data;
