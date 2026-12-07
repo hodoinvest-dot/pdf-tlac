@@ -1530,6 +1530,10 @@ button.filebtn { font-weight: 700; }
     if (t && m && m.pt === "exported" && t.exportCb) { t.exportCb(m.msg || null); return; }
     if (!t || !m || typeof m !== "object" || !m.pt) return;
     if (m.pt === "ready") { t.ready = true; flush(t); sendInst(t); }
+    else if (m.pt === "installResult") {
+      if (m.outcome === "accepted") window.__ptInstalled = true;
+      tabs.forEach(function (x) { sendInst(x, m.outcome === "accepted" ? "" : "dismissed"); });
+    }
     else if (m.pt === "install") {
       var ev = window.__ptBip;
       if (!ev) { sendInst(t, "none"); return; }
@@ -7164,7 +7168,21 @@ button.filebtn { font-weight: 700; }
     $("instBtn").addEventListener("click", function () {
       $("instBtn").classList.remove("pulse");
       if (!web) { window.open(site + FOLDER[APP] + "?install=1", "_blank", "noopener"); return; }
-      if (st.can && inTab) { parent.postMessage({ pt: "install" }, "*"); return; }
+      if (st.can && inTab) {
+        // prompt() voláme priamo v kliknutí (mobilný Chrome inak okno inštalácie potichu neukáže)
+        var ev = null; try { ev = parent.__ptBip; } catch (x) {}
+        var answered = false;
+        setTimeout(function () { if (!answered && !st.installed) showHow(APP); }, 3000);
+        if (ev && ev.prompt) {
+          try { parent.__ptBip = null; } catch (x) {}
+          var pr; try { pr = ev.prompt(); } catch (x) { pr = Promise.reject(x); }
+          Promise.resolve(pr).then(function () { return ev.userChoice; }).then(function (c) {
+            answered = true;
+            parent.postMessage({ pt: "installResult", outcome: c && c.outcome }, "*");
+          }).catch(function () { answered = true; showHow(APP); });
+        } else parent.postMessage({ pt: "install" }, "*");
+        return;
+      }
       showHow(APP);
     });
     box.querySelectorAll("[data-inst]").forEach(function (a) {
