@@ -227,6 +227,8 @@ body.dragging .drop { border-color: var(--accent); background: var(--accent-soft
 .inst-strip span { flex: 1 1 260px; }
 .inst-done { color: var(--excel); font-weight: 700; }
 html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
+.inst.inst-notes { margin-bottom: 4px; padding: 12px 14px; }
+.inst.inst-notes #instText { display: none; }
 .resume { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 14px; padding: 14px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .resume p { margin: 0; flex: 1 1 260px; }
 
@@ -7127,9 +7129,10 @@ button.filebtn { font-weight: 700; }
     function addr(app) { return site.replace(/^https?:\/\//, "").replace(/\/$/, "") + "/" + FOLDER[app]; }
     function how(app, why) {
       var a = "<b>" + addr(app) + "</b>", h;
-      if (st.standalone) h = "<p>Toto okno je už nainštalovaná apka. Ďalšiu apku si nainštaluješ z prehliadača:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
+      if (st.standalone && (android || ios)) h = "<p>Teraz si v nainštalovanej apke. Ďalšiu apku pridáš z prehliadača:</p><ol><li>Zavri apku a otvor prehliadač <b>" + (ios ? "Safari" : "Chrome") + "</b>.</li><li>Hore do adresy napíš " + a + " a ťukni na Enter (šípka).</li>" + (ios ? "<li>Dole ťukni na <b>Zdieľať</b> (štvorček so šípkou) a potom <b>Pridať na plochu</b>.</li>" : "<li>Ťukni na modré tlačidlo <b>Inštalovať</b>. Ak sa nič neukáže, ťukni vpravo hore na <b>⋮</b> a vyber <b>Pridať na plochu</b>.</li>") + "</ol><p>Na ploche budeš mať hlavnú apku aj túto vedľa seba.</p>";
+      else if (st.standalone) h = "<p>Toto okno je už nainštalovaná apka. Ďalšiu apku si nainštaluješ z prehliadača:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
       else if (ios) h = "<ol><li>Dole na obrazovke ťukni na <b>Zdieľať</b> (štvorček so šípkou hore).</li><li>Posuň sa nižšie a ťukni na <b>Pridať na plochu</b>.</li><li>Vpravo hore ťukni na <b>Pridať</b>. Hotovo, ikona je na ploche.</li></ol>";
-      else if (android) h = "<ol><li>Vpravo hore ťukni na <b>⋮</b> (tri bodky).</li><li>Ťukni na <b>Pridať na plochu</b> alebo <b>Inštalovať aplikáciu</b>.</li><li>Potvrď <b>Inštalovať</b>. Hotovo, ikona je na ploche.</li></ol>";
+      else if (android) h = "<ol><li>Vpravo hore ťukni na <b>⋮</b> (tri bodky).</li><li>Ťukni na <b>Pridať na plochu</b> alebo <b>Inštalovať aplikáciu</b>.</li><li>Potvrď <b>Inštalovať</b>. Hotovo, ikona je na ploche.</li></ol><p>Nevidíš v menu <b>Pridať na plochu</b>? Ťukni najprv v menu na <b>Otvoriť v Chrome</b> a skús to znova.</p>";
       else if (firefox) h = "<p>Prehliadač Firefox nevie dať apku na plochu. Urob to takto:</p><ol><li>Otvor prehliadač <b>Chrome</b> alebo <b>Edge</b>.</li><li>Hore do adresy napíš " + a + " a stlač Enter.</li><li>Klikni na modré tlačidlo <b>Inštalovať</b>.</li></ol>";
       else if (safariMac) h = "<ol><li>Hore v menu klikni na <b>Súbor</b>.</li><li>Klikni na <b>Pridať do Docku</b>.</li><li>Potvrď <b>Pridať</b>.</li></ol>";
       else h = (why === "dismissed" ? "<p>Inštalácia bola zrušená. Skús to ešte raz takto:</p>" : "") +
@@ -7198,7 +7201,8 @@ button.filebtn { font-weight: 700; }
       if (st.installed) $("instHow").hidden = true;
       else if (m.why) showHow(APP, m.why);
     });
-    if (APP) $("start").insertBefore(box, $("drop"));
+    if (APP === "notes") { var ed = document.querySelector("#viewNotes .nb-ed"); if (ed) { ed.insertBefore(box, ed.firstChild); box.classList.add("inst-notes"); } }
+    else if (APP) $("start").insertBefore(box, $("drop"));
     else {
       $("instStrip").hidden = false;
       $("instShow").addEventListener("click", function () { box.scrollIntoView({ block: "start", behavior: "smooth" }); });
