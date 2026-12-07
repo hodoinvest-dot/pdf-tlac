@@ -342,7 +342,12 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .fbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .fbar .cname { font: 600 14px var(--font-body); color: var(--muted); min-width: 3.5em; text-align: center; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-variant-numeric: tabular-nums; }
 .fbar input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
-.sheet-wrap { overflow: auto; max-height: calc(100vh - 230px); min-height: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.sheet-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 6px; margin-top: -1px; scrollbar-width: thin; }
+.sheet-tabs .stab { flex: 0 0 auto; min-height: 0; height: 32px; padding: 0 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--bg); color: var(--fg); font: 500 14px var(--font-body); cursor: pointer; white-space: nowrap; }
+.sheet-tabs .stab:hover { background: var(--accent-soft); }
+.sheet-tabs .stab.on { background: var(--surface); color: #1d7a3e; font-weight: 700; border-bottom: 3px solid #1d7a3e; }
+.sheet-tabs .stab-add { padding: 0 12px; font-weight: 700; color: var(--muted); }
+.sheet-wrap { overflow: auto; max-height: calc(100vh - 264px); min-height: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 table.xl { border-collapse: separate; border-spacing: 0; font: 13px/1.25 var(--font-body); table-layout: fixed; background: var(--surface); }
 table.xl th { position: sticky; top: 0; z-index: 2; background: var(--bg); color: var(--muted); font-weight: 500; font-size: 12px; padding: 2px 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 table.xl th.rh { position: sticky; left: 0; z-index: 1; min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -690,7 +695,8 @@ button.filebtn { font-weight: 700; }
   .fbar { margin-bottom: 6px; gap: 6px; }
   .fbar .cname { padding: 4px 8px; font-size: 13px; }
   .fbar input { min-height: 28px; padding: 3px 8px; font-size: 13px; }
-  .sheet-wrap { max-height: calc(100vh - var(--hdrH, 150px) - 70px); }
+  .sheet-wrap { max-height: calc(100vh - var(--hdrH, 150px) - 104px); }
+  .sheet-tabs .stab { height: 28px; font-size: 13px; padding: 0 14px; }
   .wrap { max-width: 1500px; }
   .fmt .sep { margin: 3px 1px; }
   #xClearVal { padding: 3px 6px; }
@@ -1073,6 +1079,7 @@ button.filebtn { font-weight: 700; }
       <input id="fx" type="text" autocomplete="off" placeholder="Text, číslo alebo vzorec, napr. =SUM(B2:B10)">
     </div>
     <div class="sheet-wrap" id="sheetWrap"></div>
+    <div class="sheet-tabs" id="sheetTabs" role="tablist" aria-label="Hárky"></div>
     <div class="sheet-note" id="sheetNote">Vzorce: =SUM(A1:A5), =AVERAGE(), =MIN(), =MAX(), =COUNT(), aj +, −, *, /. Enter = ďalší riadok, Tab = ďalší stĺpec.</div>
   </section>
 </main>
@@ -5322,8 +5329,31 @@ button.filebtn { font-weight: 700; }
     if (a.dataset.edited && sh.cells[r][c] !== raw) { snapX(); sh.cells[r][c] = raw; if (sh.cache[r]) sh.cache[r][c] = undefined; setDirty(true); autosaveSheet(); }
     delete a.dataset.edited;
   }
+  // záložky hárkov dole ako v Exceli
+  function renderTabs() {
+    var bar = $("sheetTabs"); if (!bar || !book) return;
+    bar.innerHTML = "";
+    book.sheets.forEach(function (x, j) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "stab" + (j === book.active ? " on" : "");
+      b.textContent = x.name; b.title = "Prepnúť na hárok „" + x.name + "“. Dvojklik = premenovať.";
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", j === book.active ? "true" : "false");
+      b.addEventListener("click", function () { if (book.active === j) return; book.active = j; active = { r: 0, c: 0 }; $("sheetSel").value = j; renderSheet(); });
+      b.addEventListener("dblclick", function () {
+        var nm = window.prompt("Nový názov hárka:", x.name); if (nm == null) return;
+        nm = nm.replace(/[\\\/?*\[\]:]/g, "").trim().slice(0, 31); if (!nm || nm === x.name) return;
+        if (book.sheets.some(function (y) { return y !== x && y.name === nm; })) { status("Hárok s týmto názvom už existuje.", true, 3000); return; }
+        x.name = nm; var o = $("sheetSel").options[j]; if (o) o.textContent = nm; setDirty(true); autosaveSheet(); renderTabs();
+      });
+      bar.appendChild(b);
+    });
+    var add = document.createElement("button"); add.type = "button"; add.className = "stab stab-add"; add.textContent = "+"; add.title = "Pridať nový hárok"; add.setAttribute("aria-label", "Pridať nový hárok");
+    add.addEventListener("click", function () { $("addSheetBtn").click(); });
+    bar.appendChild(add);
+    var on = bar.querySelector(".on"); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
+  }
   function renderSheet() {
     retireFocused();
+    renderTabs();
     var sh = curSheet(), rows = Math.min(sh.cells.length, MAX_RENDER), cols = sh.cells[0] ? sh.cells[0].length : 0;
     var t = document.createElement("table"); t.className = "xl";
     fillSheetDefaults(sh);
