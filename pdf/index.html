@@ -5121,61 +5121,205 @@ button.filebtn { font-weight: 700; }
     if (/^-?\d*\.?\d+(e-?\d+)?$/i.test(s)) return parseFloat(s);
     return NaN;
   }
-  function flat(args) {
-    var out = [];
-    (function f(a) { a.forEach(function (x) { Array.isArray(x) ? f(x) : out.push(x); }); })(args);
-    return out;
-  }
-  function nums(args) { return flat(args).map(toNum).filter(function (x) { return !isNaN(x); }); }
-  var FN = {
-    sum: function () { return nums([].slice.call(arguments)).reduce(function (a, b) { return a + b; }, 0); },
-    avg: function () { var n = nums([].slice.call(arguments)); if (!n.length) throw new Error("div0"); return n.reduce(function (a, b) { return a + b; }, 0) / n.length; },
-    min: function () { var n = nums([].slice.call(arguments)); return n.length ? Math.min.apply(null, n) : 0; },
-    max: function () { var n = nums([].slice.call(arguments)); return n.length ? Math.max.apply(null, n) : 0; },
-    cnt: function () { return nums([].slice.call(arguments)).length; },
-    rnd: function (x, d) { var p = Math.pow(10, d || 0); return Math.round(toNum(x) * p) / p; },
-    abs: function (x) { return Math.abs(toNum(x)); }
-  };
   var FN_ALIAS = { "SUM": "sum", "SÚČET": "sum", "SUCET": "sum", "AVERAGE": "avg", "PRIEMER": "avg", "MIN": "min", "MAX": "max", "COUNT": "cnt", "POČET": "cnt", "POCET": "cnt", "ROUND": "rnd", "ZAOKRÚHLIŤ": "rnd", "ABS": "abs" };
   var FN_EXPORT = { sum: "SUM", avg: "AVERAGE", min: "MIN", max: "MAX", cnt: "COUNT", rnd: "ROUND", abs: "ABS" };
 
+  // ---- vzorce: vlastný výpočet ako v Exceli (IF, ROUNDUP, odkazy na iné hárky…) ----
+  function XErr(code) { var e = new Error(code); e.xl = code; return e; }
+  var shSeq = 0;
+  function shId(sh) { if (!sh.__id) Object.defineProperty(sh, "__id", { value: ++shSeq, enumerable: false }); return sh.__id; }
+  function sheetByName(name) {
+    var n = String(name).toUpperCase();
+    for (var i = 0; book && i < book.sheets.length; i++) if (book.sheets[i].name.toUpperCase() === n) return book.sheets[i];
+    throw XErr("ref");
+  }
+  // rozklad vzorca na časti
+  function lexF(src) {
+    var t = [], i = 0, semi = /;/.test(src.replace(/"[^"]*"/g, ""));
+    while (i < src.length) {
+      var ch = src.charAt(i), m, rest = src.slice(i);
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '"') { var j = i + 1, s = ""; while (j < src.length) { if (src.charAt(j) === '"') { if (src.charAt(j + 1) === '"') { s += '"'; j += 2; continue; } break; } s += src.charAt(j++); } t.push({ k: "s", v: s }); i = j + 1; continue; }
+      if ((m = /^('(?:[^']|'')+'|[A-Za-zÀ-žÁ-Ž_][\wÀ-ž .]*?)!/.exec(rest)) && (ch === "'" || /^[^\s(]+!/.test(rest))) {
+        var nm = m[1].charAt(0) === "'" ? m[1].slice(1, -1).replace(/''/g, "'") : m[1];
+        t.push({ k: "sh", v: nm }); i += m[0].length; continue;
+      }
+      if ((m = /^\$?([A-Za-z]{1,3})\$?(\d+)(?![\w(])/.exec(rest))) { t.push({ k: "ref", c: colIndex(m[1].toUpperCase()), r: +m[2] - 1 }); i += m[0].length; continue; }
+      if ((m = semi ? /^\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/.exec(rest) : /^\d*\.?\d+(?:[eE][+-]?\d+)?/.exec(rest))) { t.push({ k: "n", v: parseFloat(m[0].replace(",", ".")) }); i += m[0].length; continue; }
+      if ((m = /^([A-Za-zÀ-žÁ-Ž_][\wÀ-ž.]*)\s*\(/.exec(rest))) { t.push({ k: "fn", v: m[1].toUpperCase() }); i += m[0].length; continue; }
+      if ((m = /^(TRUE|FALSE|PRAVDA|NEPRAVDA)\b/i.exec(rest))) { t.push({ k: "b", v: /^(TRUE|PRAVDA)$/i.test(m[1]) }); i += m[0].length; continue; }
+      if ((m = /^(<=|>=|<>|[-+*/^&=<>(),;:%])/.exec(rest))) { t.push({ k: "op", v: m[1] === ";" ? "," : m[1] }); i += m[1].length; continue; }
+      throw XErr("name");
+    }
+    return t;
+  }
+  function isRange(v) { return v && v.rng; }
+  function flatV(args) { var out = []; args.forEach(function (a) { if (isRange(a)) a.vals.forEach(function (x) { out.push(x); }); else out.push(a); }); return out; }
+  function scal(v) { if (isRange(v)) { if (v.vals.length === 1) return v.vals[0]; throw XErr("value"); } return v; }
+  function num(v) {
+    v = scal(v);
+    if (v instanceof Error) throw v;
+    if (v == null || v === "") return 0;
+    if (typeof v === "number") return v;
+    if (typeof v === "boolean") return v ? 1 : 0;
+    var n = toNum(v); if (isNaN(n)) throw XErr("value"); return n;
+  }
+  function str(v) { v = scal(v); if (v instanceof Error) throw v; if (v == null) return ""; if (typeof v === "boolean") return v ? "TRUE" : "FALSE"; if (typeof v === "number") return String(+v.toPrecision(15)).replace(".", ","); return String(v); }
+  function bool(v) { v = scal(v); if (v instanceof Error) throw v; if (typeof v === "boolean") return v; if (v == null || v === "") return false; if (typeof v === "number") return v !== 0; var u = String(v).toUpperCase(); if (u === "TRUE" || u === "PRAVDA") return true; if (u === "FALSE" || u === "NEPRAVDA") return false; return num(v) !== 0; }
+  function cmp(a, b, op) {
+    a = scal(a); b = scal(b);
+    if (a instanceof Error) throw a; if (b instanceof Error) throw b;
+    if (a == null) a = typeof b === "number" ? 0 : typeof b === "boolean" ? false : "";
+    if (b == null) b = typeof a === "number" ? 0 : typeof a === "boolean" ? false : "";
+    var ta = typeof a, tb = typeof b, d;
+    if (ta === tb) d = ta === "string" ? a.toLowerCase().localeCompare(b.toLowerCase(), "sk") : (a < b ? -1 : a > b ? 1 : 0);
+    else { var rank = { number: 0, string: 1, boolean: 2 }; d = rank[ta] - rank[tb]; }
+    return op === "=" ? d === 0 : op === "<>" ? d !== 0 : op === "<" ? d < 0 : op === ">" ? d > 0 : op === "<=" ? d <= 0 : d >= 0;
+  }
+  function rnd(x, d, mode) {
+    var p = Math.pow(10, d), a = Math.abs(x) * p, s = x < 0 ? -1 : 1;
+    a = +a.toPrecision(15);
+    a = mode === "up" ? Math.ceil(a) : mode === "down" ? Math.floor(a) : Math.round(a);
+    return s * a / p;
+  }
+  function crit(c) {
+    c = scal(c); if (typeof c !== "string") return function (v) { return cmp(v, c, "="); };
+    var m = /^(<=|>=|<>|=|<|>)?(.*)$/.exec(c), op = m[1] || "=", val = m[2], n = toNum(val);
+    var target = val === "" ? "" : !isNaN(n) ? n : val;
+    if (typeof target === "string" && /[*?]/.test(target) && (op === "=" || op === "<>")) {
+      var re = new RegExp("^" + target.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i");
+      return function (v) { var ok = re.test(v == null ? "" : String(v)); return op === "=" ? ok : !ok; };
+    }
+    return function (v) { if (typeof target === "number" && typeof v === "string") { var nv = toNum(v); if (!isNaN(nv)) v = nv; } if (op === "=" && target === "") return v == null || v === ""; if (typeof target === "number" && typeof v !== "number") return op === "<>"; if (v == null) v = ""; return cmp(v, target, op); };
+  }
+  function vals2(r) { return isRange(r) ? r.vals : [scal(r)]; }
+  var XF = {
+    SUM: function (a) { return flatV(a).reduce(function (s, v) { if (v instanceof Error) throw v; return s + (typeof v === "number" ? v : 0); }, 0); },
+    AVERAGE: function (a) { var n = flatV(a).filter(function (v) { if (v instanceof Error) throw v; return typeof v === "number"; }); if (!n.length) throw XErr("div0"); return n.reduce(function (s, v) { return s + v; }, 0) / n.length; },
+    MIN: function (a) { var n = flatV(a).filter(function (v) { return typeof v === "number"; }); return n.length ? Math.min.apply(null, n) : 0; },
+    MAX: function (a) { var n = flatV(a).filter(function (v) { return typeof v === "number"; }); return n.length ? Math.max.apply(null, n) : 0; },
+    COUNT: function (a) { return flatV(a).filter(function (v) { return typeof v === "number"; }).length; },
+    COUNTA: function (a) { return flatV(a).filter(function (v) { return v != null && v !== ""; }).length; },
+    COUNTBLANK: function (a) { return flatV(a).filter(function (v) { return v == null || v === ""; }).length; },
+    ROUND: function (a) { return rnd(num(a[0]), a.length > 1 ? num(a[1]) : 0); },
+    ROUNDUP: function (a) { return rnd(num(a[0]), a.length > 1 ? num(a[1]) : 0, "up"); },
+    ROUNDDOWN: function (a) { return rnd(num(a[0]), a.length > 1 ? num(a[1]) : 0, "down"); },
+    INT: function (a) { return Math.floor(num(a[0])); },
+    ABS: function (a) { return Math.abs(num(a[0])); },
+    MOD: function (a) { var d = num(a[1]); if (!d) throw XErr("div0"); var x = num(a[0]); return x - d * Math.floor(x / d); },
+    POWER: function (a) { return Math.pow(num(a[0]), num(a[1])); },
+    SQRT: function (a) { var x = num(a[0]); if (x < 0) throw XErr("num"); return Math.sqrt(x); },
+    CEILING: function (a) { var s = a.length > 1 ? num(a[1]) : 1; return s ? Math.ceil(+(num(a[0]) / s).toPrecision(15)) * s : 0; },
+    FLOOR: function (a) { var s = a.length > 1 ? num(a[1]) : 1; return s ? Math.floor(+(num(a[0]) / s).toPrecision(15)) * s : 0; },
+    AND: function (a) { return flatV(a).every(function (v) { return bool(v); }); },
+    OR: function (a) { return flatV(a).some(function (v) { return bool(v); }); },
+    NOT: function (a) { return !bool(a[0]); },
+    ISBLANK: function (a) { var v = scal(a[0]); return v == null; },
+    ISNUMBER: function (a) { try { return typeof scal(a[0]) === "number"; } catch (e) { return false; } },
+    ISTEXT: function (a) { try { var v = scal(a[0]); return typeof v === "string" && v !== ""; } catch (e) { return false; } },
+    LEN: function (a) { return str(a[0]).length; },
+    LEFT: function (a) { return str(a[0]).slice(0, a.length > 1 ? num(a[1]) : 1); },
+    RIGHT: function (a) { var s = str(a[0]), n = a.length > 1 ? num(a[1]) : 1; return n ? s.slice(-n) : ""; },
+    MID: function (a) { return str(a[0]).substr(num(a[1]) - 1, num(a[2])); },
+    UPPER: function (a) { return str(a[0]).toUpperCase(); },
+    LOWER: function (a) { return str(a[0]).toLowerCase(); },
+    TRIM: function (a) { return str(a[0]).replace(/\s+/g, " ").trim(); },
+    CONCATENATE: function (a) { return flatV(a).map(str).join(""); },
+    CONCAT: function (a) { return flatV(a).map(str).join(""); },
+    SUMIF: function (a) { var f = crit(a[1]), r = vals2(a[0]), s = a.length > 2 ? vals2(a[2]) : r, t = 0; r.forEach(function (v, i) { if (f(v) && typeof s[i] === "number") t += s[i]; }); return t; },
+    COUNTIF: function (a) { var f = crit(a[1]); return vals2(a[0]).filter(function (v) { return f(v); }).length; },
+    AVERAGEIF: function (a) { var f = crit(a[1]), r = vals2(a[0]), s = a.length > 2 ? vals2(a[2]) : r, t = 0, n = 0; r.forEach(function (v, i) { if (f(v) && typeof s[i] === "number") { t += s[i]; n++; } }); if (!n) throw XErr("div0"); return t / n; },
+    VLOOKUP: function (a) {
+      var key = scal(a[0]), tb = a[1], col = num(a[2]) - 1, exact = a.length > 3 && !bool(a[3]); if (!isRange(tb) || col < 0 || col >= tb.w) throw XErr("ref");
+      var best = -1;
+      for (var i = 0; i < tb.h; i++) { var v = tb.vals[i * tb.w]; if (cmp(v, key, "=")) { best = i; break; } if (!exact && typeof v === typeof key && cmp(v, key, "<")) best = i; }
+      if (best < 0) throw XErr("na"); var out = tb.vals[best * tb.w + col]; return out == null ? 0 : out;
+    },
+    INDEX: function (a) { var tb = a[0]; if (!isRange(tb)) return scal(tb); var r = num(a[1]), c = a.length > 2 ? num(a[2]) : 1; if (tb.h === 1 && a.length === 2) { c = r; r = 1; } if (r < 1 || c < 1 || r > tb.h || c > tb.w) throw XErr("ref"); var v = tb.vals[(r - 1) * tb.w + c - 1]; return v == null ? 0 : v; },
+    MATCH: function (a) { var key = scal(a[0]), r = vals2(a[1]), t = a.length > 2 ? num(a[2]) : 1, best = -1; for (var i = 0; i < r.length; i++) { if (t === 0) { if (cmp(r[i], key, "=")) return i + 1; } else if (t > 0 ? cmp(r[i], key, "<=") : cmp(r[i], key, ">=")) best = i; } if (t === 0 || best < 0) throw XErr("na"); return best + 1; },
+    TODAY: function () { var d = new Date(); return dateToSerial(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))); },
+    PI: function () { return Math.PI; }
+  };
+  XF.SÚČET = XF.SUCET = XF.SUM; XF.PRIEMER = XF.AVERAGE; XF.POČET = XF.POCET = XF.COUNT; XF.ZAOKRÚHLIŤ = XF.ROUND;
+  XF["ZAOKRÚHLIŤ.NAHOR"] = XF.ROUNDUP; XF["ZAOKRÚHLIŤ.NADOL"] = XF.ROUNDDOWN;
+  var LAZY = { IF: 1, KEĎ: 1, AK: 1, IFERROR: 1, IFNA: 1, CHYBA: 1 };
+  // rekurzívny výpočet stromu bez eval()
+  function parseF(tk, sh, stack) {
+    var p = 0;
+    function peek(v) { var x = tk[p]; return x && x.k === "op" && x.v === v; }
+    function take(v) { if (!peek(v)) throw XErr("bad"); p++; }
+    function cellV(s2, r, c) { var v = evalCell(s2, r, c, stack); return v === "" && !((s2.cells[r] && s2.cells[r][c]) || "") ? null : v; }
+    function rangeV(s2, r1, c1, r2, c2) {
+      var a = Math.min(r1, r2), b = Math.max(r1, r2), x = Math.min(c1, c2), y = Math.max(c1, c2), vals = [];
+      b = Math.min(b, s2.cells.length - 1);
+      for (var i = a; i <= b; i++) for (var j = x; j <= y; j++) { var v; try { v = cellV(s2, i, j); } catch (e) { v = e; } vals.push(v); }
+      return { rng: 1, vals: vals, w: y - x + 1, h: Math.max(0, b - a + 1) };
+    }
+    function prim() {
+      var x = tk[p]; if (!x) throw XErr("bad");
+      if (x.k === "op" && (x.v === "-" || x.v === "+")) { p++; var v = pct(); return x.v === "-" ? -num(v) : num(v); }
+      if (x.k === "op" && x.v === "(") { p++; var e = comp(); take(")"); return e; }
+      if (x.k === "n" || x.k === "s" || x.k === "b") { p++; return x.v; }
+      var s2 = sh;
+      if (x.k === "sh") { s2 = sheetByName(x.v); p++; x = tk[p]; if (!x || x.k !== "ref") throw XErr("ref"); }
+      if (x.k === "ref") {
+        p++;
+        if (peek(":")) { p++; var y = tk[p++]; if (y && y.k === "sh") y = tk[p++]; if (!y || y.k !== "ref") throw XErr("ref"); return rangeV(s2, x.r, x.c, y.r, y.c); }
+        return cellV(s2, x.r, x.c);
+      }
+      if (x.k === "fn") {
+        p++; var name = x.v, args = [];
+        if (LAZY[name]) {
+          // argumenty počítame až keď treba (IF, IFERROR)
+          var starts = [], depth = 0, q = p;
+          if (!peek(")")) { starts.push(q); for (; q < tk.length; q++) { var o = tk[q]; if (o.k === "op" && o.v === "(" || o.k === "fn") depth++; else if (o.k === "op" && o.v === ")") { if (!depth) break; depth--; } else if (o.k === "op" && o.v === "," && !depth) starts.push(q + 1); } }
+          else q = p;
+          var end = q, at = function (i) { if (i >= starts.length) return undefined; p = starts[i]; if (peek(",") || peek(")")) return null; return comp(); };
+          var res;
+          if (name === "IF" || name === "KEĎ" || name === "AK") { var cnd = bool(at(0)); res = cnd ? (starts.length > 1 ? at(1) : true) : (starts.length > 2 ? at(2) : false); if (res === null) res = 0; }
+          else { try { res = scal(at(0)); if (res instanceof Error) throw res; } catch (er) { if (!er.xl || er.xl === "cycle" || (name === "IFNA" && er.xl !== "na")) throw er; res = at(1); if (res === null) res = 0; } }
+          p = end + 1; return res;
+        }
+        if (!peek(")")) { do { args.push(peek(",") || peek(")") ? null : comp()); } while (peek(",") && ++p); }
+        take(")");
+        var fn = XF[name] || (FN_ALIAS[name] && XF[FN_EXPORT[FN_ALIAS[name]]]);
+        if (!fn) throw XErr("name");
+        return fn(args);
+      }
+      throw XErr("bad");
+    }
+    function pct() { var v = prim(); while (peek("%")) { p++; v = num(v) / 100; } return v; }
+    function pow() { var v = pct(); while (peek("^")) { p++; v = Math.pow(num(v), num(pct())); } return v; }
+    function mul() { var v = pow(); while (peek("*") || peek("/")) { var o = tk[p++].v, b = num(pow()); if (o === "/" && !b) throw XErr("div0"); v = o === "*" ? num(v) * b : num(v) / b; } return v; }
+    function add() { var v = mul(); while (peek("+") || peek("-")) { var o = tk[p++].v, b = num(mul()); v = o === "+" ? num(v) + b : num(v) - b; } return v; }
+    function cat() { var v = add(); while (peek("&")) { p++; v = str(v) + str(add()); } return v; }
+    function comp() { var v = cat(); while (tk[p] && tk[p].k === "op" && /^(=|<>|<|>|<=|>=)$/.test(tk[p].v)) { var o = tk[p++].v; v = cmp(v, cat(), o); } return v; }
+    var out = comp();
+    if (p < tk.length) throw XErr("bad");
+    return out;
+  }
+  var astCache = {};
   var memo = null;
   function evalCell(sh, r, c, stack) {
     var raw = (sh.cells[r] && sh.cells[r][c]) || "";
     if (raw.charAt(0) !== "=") { var n = toNum(raw); return isNaN(n) ? raw : n; }
-    var key = r + "," + c;
+    var key = shId(sh) + ":" + r + "," + c;
     if (memo && Object.prototype.hasOwnProperty.call(memo, key)) { if (memo[key] instanceof Error) throw memo[key]; return memo[key]; }
-    if (stack[key]) throw new Error("cycle");
+    if (stack[key]) throw XErr("cycle");
     stack[key] = 1;
     try {
-      var expr = raw.slice(1).toUpperCase().replace(/\$/g, "");
-      if (expr.indexOf("!") >= 0) throw new Error("unsupported");
-      expr = expr.replace(/;/g, ",");
-      if (expr.indexOf("(") < 0) expr = expr.replace(/(\d),(\d)/g, "$1.$2");
-      expr = expr.replace(/([A-Z]{1,3})(\d+):([A-Z]{1,3})(\d+)/g, function (_, c1, r1, c2, r2) {
-        var a = colIndex(c1), b = colIndex(c2), x = +r1 - 1, y = +r2 - 1, vals = [];
-        for (var i = Math.min(x, y); i <= Math.max(x, y); i++)
-          for (var j = Math.min(a, b); j <= Math.max(a, b); j++) vals.push(JSON.stringify(evalCell(sh, i, j, stack)));
-        return "[" + vals.join(",") + "]";
-      });
-      expr = expr.replace(/([A-ZÁ-Ž]+)\s*\(/g, function (_, name) {
-        var f = FN_ALIAS[name]; if (!f) throw new Error("fn " + name); return "F." + f + "(";
-      });
-      expr = expr.replace(/\b([A-Z]{1,3})(\d+)\b/g, function (_, cl, rw) {
-        var v = evalCell(sh, +rw - 1, colIndex(cl), stack);
-        var n = typeof v === "number" ? v : toNum(v);
-        return isNaN(n) ? (v === "" ? "0" : JSON.stringify(v)) : "(" + n + ")";
-      });
-      expr = expr.replace(/(\d+(?:\.\d+)?)%/g, "($1/100)");
-      var check = expr.replace(/"(?:[^"\\]|\\.)*"/g, "0").replace(/F\.(sum|avg|min|max|cnt|rnd|abs)\(/g, "(");
-      if (!/^[\d\s+\-*/().,\[\]e]*$/.test(check)) throw new Error("bad");
-      var v = Function("F", '"use strict";return (' + expr + ");")(FN);
-      if (Array.isArray(v)) v = v.length === 1 ? v[0] : (function () { throw new Error("bad"); })();
-      if (typeof v === "number" && !isFinite(v)) throw new Error("div0");
+      var tk = astCache[raw] || (astCache[raw] = lexF(raw.slice(1)));
+      var v = parseF(tk, sh, stack);
+      if (isRange(v)) v = scal(v);
+      if (v instanceof Error) throw v;
+      if (v == null) v = 0;
+      if (typeof v === "boolean") v = v ? "TRUE" : "FALSE";
+      if (typeof v === "number" && !isFinite(v)) throw XErr("div0");
       if (memo) memo[key] = v;
       return v;
     } catch (err) {
-      if (memo && err.message !== "cycle") memo[key] = err;
+      if (!err.xl) err = XErr("bad");
+      if (memo && err.xl !== "cycle") memo[key] = err;
       throw err;
     } finally { delete stack[key]; }
   }
@@ -5197,7 +5341,7 @@ button.filebtn { font-weight: 700; }
       }
     }
     var n = toNum(raw);
-    if (raw !== "" && !isNaN(n) && /^-?\d+(\.\d+)?(e-?\d+)?$/i.test(raw.trim())) return { text: numFmt(n, sh.fmt && sh.fmt[r + "," + c]), num: true };
+    if (raw !== "" && !isNaN(n) && /^-?\d+([.,]\d+)?(e-?\d+)?$/i.test(raw.trim())) return { text: numFmt(n, sh.fmt && sh.fmt[r + "," + c]), num: true };
     return { text: raw, num: raw !== "" && !isNaN(n) };
   }
 
@@ -5806,11 +5950,16 @@ button.filebtn { font-weight: 700; }
         setSel(active, end);
       } else selectCell(r + (dr > 0 ? td.rowSpan : dr), c + (dc > 0 ? td.colSpan : dc), true);
     }
+    else if (ready && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // písanie do označenej bunky prepíše jej obsah (ako v Exceli); dvojklik alebo F2 = úprava
+      try { var rg0 = document.createRange(); rg0.selectNodeContents(td); var ss0 = getSelection(); ss0.removeAllRanges(); ss0.addRange(rg0); } catch (er) {}
+    }
     else if (ready && e.key === "Delete") { e.preventDefault(); clearSel(); }
     else if (ready && e.key === "Backspace" && (sel.r1 !== sel.r2 || sel.c1 !== sel.c2)) { e.preventDefault(); clearSel(); }
     else if (e.key === "F2") { e.preventDefault(); td.dataset.edited = "1"; var rg = document.createRange(); rg.selectNodeContents(td); rg.collapse(false); var ss = getSelection(); ss.removeAllRanges(); ss.addRange(rg); }
     else if (e.key === "Escape") { td.textContent = curSheet().cells[r][c] || ""; td.blur(); }
   });
+  wrapEl.addEventListener("dblclick", function (e) { var td = e.target.closest("td"); if (td) td.dataset.edited = "1"; });
   wrapEl.addEventListener("paste", function (e) {
     var td = e.target.closest("td"); if (!td) return;
     var cd = e.clipboardData || window.clipboardData;
@@ -6283,7 +6432,7 @@ button.filebtn { font-weight: 700; }
             var f = raw.slice(1).replace(/;/g, ",").replace(/([A-Za-zÁ-žÚú]+)\s*\(/g, function (m, name) {
               var k = FN_ALIAS[name.toUpperCase()]; return k ? FN_EXPORT[k] + "(" : m;
             });
-            var v; try { v = evalCell(sh, r, c, {}); } catch (e) { v = ""; }
+            var v; try { v = evalCell(sh, r, c, {}); } catch (e) { v = (sh.cache[r] && sh.cache[r][c]) || ""; var vn = toNum(v); if (v !== "" && !isNaN(vn)) v = vn; }
             cell = typeof v === "number" ? { t: "n", v: v, f: f } : { t: "s", v: String(v), f: f };
           } else {
             var n = toNum(raw), dm = /^\s*(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})(?:\s+(\d{1,2}):(\d{2}))?\s*$/.exec(raw);
