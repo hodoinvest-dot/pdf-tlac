@@ -342,6 +342,12 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .fbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .fbar .cname { font: 600 14px var(--font-body); color: var(--muted); min-width: 3.5em; text-align: center; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-variant-numeric: tabular-nums; }
 .fbar input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+#linkPop { position: fixed; z-index: 90; display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px; }
+#linkPop button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; height: 32px; padding: 0 10px; border-radius: 7px; border: 0; background: transparent; font: 600 13px var(--font-body); color: var(--fg); cursor: pointer; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+#linkGo { background: var(--accent) !important; color: #fff !important; }
+#linkPop button:hover { filter: brightness(.95); }
+table.xl td.lnk { color: #1f5eff; text-decoration: underline; cursor: pointer; }
+#editor a[href] { color: #1f5eff; text-decoration: underline; }
 .sheet-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 0 6px; margin-top: -1px; scrollbar-width: thin; }
 .sheet-tabs .stab { flex: 0 0 auto; min-height: 0; height: 32px; padding: 0 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--bg); color: var(--fg); font: 500 14px var(--font-body); cursor: pointer; white-space: nowrap; }
 .sheet-tabs .stab:hover { background: var(--accent-soft); }
@@ -5544,6 +5550,7 @@ button.filebtn { font-weight: 700; }
     td.textContent = s.text;
     td.classList.toggle("num", !!s.num);
     td.classList.toggle("err", !!s.err);
+    td.classList.toggle("lnk", /(?:https?:\/\/|www\.)\S/i.test(s.text));
     td.classList.remove("bold");
     td.style.cssText = cellCss(sh, k, s.num);
     // dlhý text pokračuje do prázdnej bunky vedľa, ako v Exceli
@@ -7771,6 +7778,58 @@ button.filebtn { font-weight: 700; }
     window.ptCalc = { press: press, calc: calc, open: openCalc };
   })();
 
+
+  /* ---------- odkazy (www…) v Poznámkach, Worde aj Exceli: klik ukáže „Otvoriť odkaz“, Ctrl+klik otvorí hneď ---------- */
+  (function () {
+    var URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'«»]+/gi;
+    var pop = document.createElement("div"); pop.id = "linkPop"; pop.hidden = true; pop.setAttribute("role", "dialog");
+    pop.innerHTML = '<button type="button" id="linkGo"></button><button type="button" id="linkCopy" title="Skopírovať adresu">Kopírovať</button>';
+    document.body.appendChild(pop);
+    var cur = "";
+    function clean(u) { u = u.replace(/[.,;:!?)\]}]+$/, ""); return /^https?:/i.test(u) ? u : "https://" + u; }
+    function at(text, pos) {
+      URL_RE.lastIndex = 0; var m;
+      while ((m = URL_RE.exec(text))) { var u = m[0].replace(/[.,;:!?)\]}]+$/, ""); if (pos == null || (pos >= m.index && pos <= m.index + u.length)) return clean(u); }
+      return "";
+    }
+    function open(u) { hide(); try { window.open(u, "_blank", "noopener"); } catch (e) {} }
+    function show(u, x, y) {
+      cur = u; var host = u.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+      $("linkGo").innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Otvoriť ' + host.replace(/[&<>]/g, "");
+      $("linkGo").title = u;
+      pop.hidden = false;
+      var w = pop.offsetWidth, h = pop.offsetHeight;
+      pop.style.left = Math.max(6, Math.min(x - 10, innerWidth - w - 6)) + "px";
+      pop.style.top = (y + 14 + h > innerHeight ? y - h - 10 : y + 14) + "px";
+    }
+    function hide() { pop.hidden = true; cur = ""; }
+    $("linkGo").addEventListener("click", function () { if (cur) open(cur); });
+    $("linkCopy").addEventListener("click", function () { var u = cur; hide(); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { status("Adresa je skopírovaná.", false, 2000); }).catch(function () {}); });
+    pop.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    document.addEventListener("pointerdown", function (e) { if (!pop.hidden && !e.target.closest("#linkPop")) hide(); }, true);
+    document.addEventListener("keydown", function (e) { if (!pop.hidden && (e.key === "Escape" || e.key.length === 1 || e.key === "Backspace")) hide(); }, true);
+    window.addEventListener("scroll", hide, true);
+    function handle(e, u) { if (!u) return; if (e.ctrlKey || e.metaKey) { e.preventDefault(); open(u); } else show(u, e.clientX, e.clientY); }
+    // Poznámky (textarea): adresa pod kurzorom
+    var nb = $("nbText");
+    if (nb) nb.addEventListener("click", function (e) { if (nb.selectionStart !== nb.selectionEnd) return; handle(e, at(nb.value, nb.selectionStart)); });
+    // Word: text v mieste kliknutia
+    var ed = $("editor");
+    if (ed) ed.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (a && /^(https?:|www\.)/i.test(a.getAttribute("href"))) { handle(e, clean(a.getAttribute("href"))); return; }
+      var sl = getSelection(); if (!sl.rangeCount || !sl.isCollapsed) return;
+      var n = sl.anchorNode; if (!n || n.nodeType !== 3) return;
+      handle(e, at(n.textContent, sl.anchorOffset));
+    });
+    // Excel: bunka s adresou
+    var sw = $("sheetWrap");
+    if (sw) sw.addEventListener("click", function (e) {
+      var td = e.target.closest("td[data-r]"); if (!td || td.dataset.edited) return;
+      var u = at(td.textContent); if (u) handle(e, u);
+    });
+    window.ptLinkAt = at;
+  })();
   setMode("start");
   if (APP === "notes") { openNotes(); if (window.__PT_TAB && !/[?&]first=1/.test(location.search)) newNote(); }  // nová karta (+) = nová prázdna poznámka
   if (inTab) parent.postMessage({ pt: "ready" }, "*");
