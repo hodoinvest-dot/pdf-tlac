@@ -302,7 +302,7 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .nb-saved button { background: none; border: 0; padding: 0 4px; min-height: 0; color: var(--accent); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
 #nbBack { display: none; justify-self: start; }
 #nbSearch { min-width: 0; width: 200px; }
-@media (max-width: 760px) {
+@media (max-width: 760px) and (pointer: coarse), (max-width: 480px) {
   #viewNotes { grid-template-columns: 1fr; }
   #viewNotes.editing .nb-list { display: none; }
   #viewNotes:not(.editing) .nb-ed { display: none; }
@@ -757,6 +757,8 @@ button.filebtn { font-weight: 700; }
   .nb-arr button { min-height: 13px; height: 13px; width: 22px; }
   .nb-grp { margin: 6px 4px 1px; font-size: 11px; }
 }
+/* úzke okno na počítači: zoznam aj poznámka ostanú vedľa seba */
+@media (pointer: fine) and (max-width: 760px) { #viewNotes { grid-template-columns: minmax(150px, 34%) 1fr; gap: 8px; } }
 @media (pointer: fine) and (max-width: 1300px) {
   #xClearVal .lbl-wide { display: none; }
 }
