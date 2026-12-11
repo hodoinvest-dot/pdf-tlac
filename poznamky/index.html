@@ -322,6 +322,15 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 
 /* Word */
 .doc-wrap { display: flex; justify-content: center; }
+.rul-c, .rul-h, .rul-v { display: none; }
+@media (pointer: fine) and (min-width: 701px) {
+  .doc-wrap { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: start; }
+  .rul-c, .rul-h, .rul-v { display: block; }
+  .rul-h { height: .55cm; width: 21cm; margin-bottom: 4px; }
+  .rul-v { width: .55cm; margin-right: 4px; align-self: stretch; }
+  .rul-h svg, .rul-v svg { display: block; }
+}
+@media print { .rul-c, .rul-h, .rul-v { display: none !important; } }
 .page-doc {
   background: #fff; color: #111; width: 21cm; max-width: 100%; min-height: 29.7cm; padding: 2cm;
   box-shadow: var(--paper-shadow); border-radius: 3px; outline: none;
@@ -342,6 +351,24 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .fbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .fbar .cname { font: 600 14px var(--font-body); color: var(--muted); min-width: 3.5em; text-align: center; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-variant-numeric: tabular-nums; }
 .fbar input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.nb-ed.has-imgs #nbText { min-height: 200px; height: calc(100vh - 560px); }
+.nb-imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.nb-img { position: relative; }
+.nb-img img { display: block; max-height: 150px; max-width: 260px; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; background: #fff; }
+.nb-img-x { position: absolute; top: 4px; right: 4px; min-height: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.sheet-wrap { position: relative; }
+.ximgs { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; }
+.ximg { position: absolute; cursor: move; touch-action: none; }
+.ximg img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ximg.on { outline: 2px solid #1d7a3e; outline-offset: 1px; }
+.ximg-rz { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: #fff; border: 2px solid #1d7a3e; border-radius: 2px; cursor: nwse-resize; display: none; }
+.ximg-x { position: absolute; top: 4px; right: 4px; min-height: 0; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+.ximg.on .ximg-rz { display: block; } .ximg.on .ximg-x, .ximg:hover .ximg-x { display: flex; }
+#imgBar { position: fixed; z-index: 85; display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 8px 22px rgba(0,0,0,.18); padding: 3px; }
+#imgBar button { min-height: 0; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; font: 600 12.5px var(--font-body); color: var(--fg); cursor: pointer; }
+#imgBar button:hover { background: var(--accent-soft); }
+.page-doc img { max-width: 100%; height: auto; cursor: pointer; }
+.page-doc img.img-on { outline: 2px solid var(--accent); outline-offset: 2px; }
 #linkPop { position: fixed; z-index: 90; display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px; }
 #linkPop button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; height: 32px; padding: 0 10px; border-radius: 7px; border: 0; background: transparent; font: 600 13px var(--font-body); color: var(--fg); cursor: pointer; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 #linkGo { background: var(--accent) !important; color: #fff !important; }
@@ -670,29 +697,29 @@ button.filebtn { font-weight: 700; }
 @media print { .bs { display: none !important; } }
 
 /* Kompaktný vzhľad na počítači (ako Office): menšie tlačidlá, menej riadkov */
-@media (pointer: fine) and (min-width: 701px) {
-  .bar-inner { padding-block: 6px; gap: 6px 10px; }
+@media (pointer: fine) {
+  .bar-inner { padding-block: 4px; gap: 4px 10px; }
   .brand { gap: 8px; }
-  .brand svg { width: 26px; height: 26px; }
-  .brand h1 { font-size: 16px; }
-  .file-name { font-size: 12px; }
+  .brand svg { width: 22px; height: 22px; }
+  .brand h1 { font-size: 15px; }
+  .file-name { font-size: 11.5px; }
   .actions { gap: 4px; }
-  .actions button { font-size: 13px; padding: 5px 10px; min-height: 30px; border-radius: 7px; gap: 6px; }
+  .actions button { font-size: 12.5px; padding: 3px 8px; min-height: 26px; border-radius: 6px; gap: 5px; }
   .actions button svg { width: 15px; height: 15px; }
   .autosave { font-size: 12px; }
-  .tools { padding-block: 4px; gap: 4px 10px; font-size: 13px; }
+  .tools { padding-block: 3px; gap: 3px 8px; font-size: 12.5px; }
   .fmt { gap: 3px; flex-wrap: wrap; overflow: visible; }
-  .tools button, .fmt button { min-height: 28px; padding: 3px 8px; font-size: 13px; border-radius: 6px; gap: 5px; }
+  .tools button, .fmt button { min-height: 26px; padding: 2px 7px; font-size: 12.5px; border-radius: 5px; gap: 4px; }
   .tools button svg, .fmt button svg { width: 16px; height: 16px; }
-  .tools select, .tools input[type=text], .tools input[type=search] { min-height: 28px; padding: 2px 6px; font-size: 13px; border-radius: 6px; }
+  .tools select, .tools input[type=text], .tools input[type=search] { min-height: 26px; padding: 2px 6px; font-size: 13px; border-radius: 6px; }
   .tools label { gap: 5px; }
-  .seg button { min-height: 28px; padding: 3px 10px; font-size: 13px; }
-  .colorbtn { width: 32px; height: 28px; border-radius: 6px; }
+  .seg button { min-height: 26px; padding: 2px 9px; font-size: 12.5px; }
+  .colorbtn { width: 30px; height: 26px; border-radius: 5px; }
   .colorbtn .cb-a { font-size: 13px; }
   .colorbtn .cb-bar { width: 18px; height: 3px; }
   .colorbtn svg { width: 15px; height: 15px; }
   .linkish { font-size: 13px; padding: 3px 4px; }
-  .small-btn { min-height: 28px; padding: 3px 10px; font-size: 13px; }
+  .small-btn { min-height: 26px; padding: 2px 8px; font-size: 12.5px; }
   #zoomBar.inl button { height: 26px; min-width: 26px; font-size: 15px; }
   #zoomBar.inl #zoomPct { min-width: 50px; font-size: 12px; }
   #zoomBar.inl::before { width: 15px; height: 15px; }
@@ -710,7 +737,7 @@ button.filebtn { font-weight: 700; }
   .fmt { gap: 2px; }
   #wFont { width: 118px; } #blockSel { width: 104px; } #wSize { width: 56px; } #xSize { width: 52px; }
 }
-@media (pointer: fine) and (min-width: 701px) {
+@media (pointer: fine) {
   .ptools button { min-height: 26px; min-width: 26px; padding: 2px 6px; font-size: 14px; border-radius: 6px; }
   #nbName { padding: 7px 12px; font-size: 16px; border-radius: 9px; }
   #toolsNotes #nbInfo { display: none; }
@@ -724,7 +751,7 @@ button.filebtn { font-weight: 700; }
   .nb-arr button { min-height: 13px; height: 13px; width: 22px; }
   .nb-grp { margin: 6px 4px 1px; font-size: 11px; }
 }
-@media (pointer: fine) and (min-width: 701px) and (max-width: 1300px) {
+@media (pointer: fine) and (max-width: 1300px) {
   #xClearVal .lbl-wide { display: none; }
 }
 
@@ -1078,6 +1105,7 @@ button.filebtn { font-weight: 700; }
       <input type="text" id="nbName" maxlength="120" placeholder="Názov poznámky (napr. Nákup, Telefóny…)" aria-label="Názov poznámky" autocomplete="off">
       <div class="nb-saved" id="nbSaved" aria-live="polite"></div>
       <textarea id="nbText" spellcheck="true" placeholder="Sem píš text poznámky…" aria-label="Text poznámky"></textarea>
+      <div class="nb-imgs" id="nbImgs" hidden></div>
     </div>
   </section>
 
@@ -1085,6 +1113,7 @@ button.filebtn { font-weight: 700; }
   <section class="edit-pane" id="editPane" hidden></section>
 
   <section class="doc-wrap" id="viewDoc" hidden>
+    <div class="rul-c" aria-hidden="true"></div><div class="rul-h" id="rulH" aria-hidden="true"></div><div class="rul-v" id="rulV" aria-hidden="true"></div>
     <div class="page-doc" id="editor" contenteditable="true" spellcheck="true" data-ph="Začni písať sem…"></div>
   </section>
 
@@ -2676,6 +2705,8 @@ button.filebtn { font-weight: 700; }
       grid.style.setProperty("--tz", z.tiles);
       if (typeof upgradeThumbs === "function") upgradeThumbs();
       $("editor").style.zoom = z.doc === 1 ? "" : z.doc;
+      $("rulH").style.zoom = $("rulV").style.zoom = $("rulH").previousElementSibling.style.zoom = z.doc === 1 ? "" : z.doc;
+      if (window.ptRulers) window.ptRulers();
       $("sheetWrap").style.zoom = z.sheet === 1 ? "" : z.sheet;
       $("nbText").style.zoom = z.notes === 1 ? "" : z.notes;
     }
@@ -5376,7 +5407,7 @@ button.filebtn { font-weight: 700; }
   function uniqueSheetName(base) { var n = base, i = 2; while (book.sheets.some(function (x) { return x.name === n; })) n = base.slice(0, 26) + " (" + (i++) + ")"; return n; }
   $("addSheetBtn").addEventListener("click", function () { book.sheets.push(blankSheet(uniqueSheetName("Hárok" + (book.sheets.length + 1)), 50, 14)); switchSheet(book.sheets.length - 1); });
   $("dupSheetBtn").addEventListener("click", function () {
-    var src = curSheet(), copy = JSON.parse(JSON.stringify({ cells: src.cells, bold: src.bold, fmt: src.fmt, style: src.style, merges: src.merges, colW: src.colW, rowH: src.rowH }));
+    var src = curSheet(), copy = JSON.parse(JSON.stringify({ cells: src.cells, bold: src.bold, fmt: src.fmt, style: src.style, merges: src.merges, colW: src.colW, rowH: src.rowH, imgs: src.imgs || [] }));
     copy.name = uniqueSheetName(src.name); copy.cache = [];
     book.sheets.splice(book.active + 1, 0, copy); switchSheet(book.active + 1);
     status("Hárok je skopírovaný ako „" + copy.name + "“.", false, 3000);
@@ -5545,6 +5576,7 @@ button.filebtn { font-weight: 700; }
     t.appendChild(tb);
     $("sheetWrap").innerHTML = ""; $("sheetWrap").appendChild(t);
     refreshAll();
+    if (window.ptSheetImgs) window.ptSheetImgs.render();
     $("sheetNote").textContent = (sh.cells.length > MAX_RENDER ? "Zobrazených je prvých " + MAX_RENDER + " riadkov. " : "") +
       "Vzorce: =SUM(A1:A5), =AVERAGE(), =MIN(), =MAX(), =COUNT(), aj +, −, *, /. Enter = ďalší riadok, Tab = ďalší stĺpec.";
     selectCell(active.r, active.c, false);
@@ -5659,7 +5691,7 @@ button.filebtn { font-weight: 700; }
   function autosaveSheet() {
     clearTimeout(sheetT);
     sheetT = setTimeout(function () {
-      var light = { name: book.name, active: book.active, sheets: book.sheets.map(function (s) { return { name: s.name, cells: s.cells, bold: s.bold, fmt: s.fmt, style: s.style, merges: s.merges, colW: s.colW, rowH: s.rowH }; }) };
+      var light = { name: book.name, active: book.active, sheets: book.sheets.map(function (s) { return { name: s.name, cells: s.cells, bold: s.bold, fmt: s.fmt, style: s.style, merges: s.merges, colW: s.colW, rowH: s.rowH, imgs: s.imgs }; }) };
       store(SHEET_KEY, JSON.stringify({ book: light, t: Date.now() }));
     }, 600);
   }
@@ -6468,8 +6500,56 @@ button.filebtn { font-weight: 700; }
       });
       var out = X.write(wb, { bookType: "xlsx", type: "array", sheetStubs: true });
       try { out = injectStyles(X, new Uint8Array(out)); } catch (e) { console.warn("styles export", e); }
+      try { if (book.sheets.some(function (s) { return s.imgs && s.imgs.length; })) out = injectImages(X, new Uint8Array(out)); } catch (e) { console.warn("images export", e); }
       return new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     });
+  }
+
+  // obrázky do xlsx (knižnica ich nezapisuje): media + drawing + väzby
+  function injectImages(X, data) {
+    var zip = X.CFB.read(data, { type: "array" }), enc = new TextEncoder(), dec = new TextDecoder(), media = 0, dn = 0;
+    var ct = X.CFB.find(zip, "/[Content_Types].xml"), ctx = dec.decode(ct.content);
+    function bytesOf(src) { var m = /^data:([^;]+);base64,(.*)$/.exec(src); if (!m) return null; var b = atob(m[2]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return { u: u, ext: /jpe?g/.test(m[1]) ? "jpeg" : "png" }; }
+    var EMU = 9525;
+    book.sheets.forEach(function (sh, si) {
+      if (!sh.imgs || !sh.imgs.length) return;
+      var widths = columnWidths(sh, Math.max(sh.cells[0] ? sh.cells[0].length : 1, 1));
+      var defH = 22;
+      function cellAt(px, py) {
+        var c = 0, x = px; while (x >= (widths[c] || 80) && c < 16000) { x -= widths[c] || 80; c++; }
+        var r = 0, y = py; while (y >= (sh.rowH[r] || defH) && r < 1000000) { y -= sh.rowH[r] || defH; r++; }
+        return { c: c, x: Math.round(x), r: r, y: Math.round(y) };
+      }
+      dn++;
+      var rels = [], anchors = [];
+      sh.imgs.forEach(function (im, k) {
+        var b = bytesOf(im.src); if (!b) return;
+        media++; var mp = "image" + media + "." + b.ext;
+        X.CFB.utils.cfb_add(zip, "/xl/media/" + mp, b.u);
+        rels.push('<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' + mp + '"/>');
+        var a = cellAt(Math.max(0, im.px), Math.max(0, im.py));
+        anchors.push('<xdr:oneCellAnchor><xdr:from><xdr:col>' + a.c + '</xdr:col><xdr:colOff>' + a.x * EMU + '</xdr:colOff><xdr:row>' + a.r + '</xdr:row><xdr:rowOff>' + a.y * EMU + '</xdr:rowOff></xdr:from><xdr:ext cx="' + Math.round(im.w * EMU) + '" cy="' + Math.round(im.h * EMU) + '"/>' +
+          '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (k + 2) + '" name="Obrázok ' + (k + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId' + (k + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+          '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + Math.round(im.w * EMU) + '" cy="' + Math.round(im.h * EMU) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
+      });
+      if (!anchors.length) return;
+      X.CFB.utils.cfb_add(zip, "/xl/drawings/drawing" + dn + ".xml", enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + anchors.join("") + "</xdr:wsDr>"));
+      X.CFB.utils.cfb_add(zip, "/xl/drawings/_rels/drawing" + dn + ".xml.rels", enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join("") + "</Relationships>"));
+      var relPath = "/xl/worksheets/_rels/sheet" + (si + 1) + ".xml.rels", rf = X.CFB.find(zip, relPath);
+      var rx = rf ? dec.decode(rf.content) : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+      rx = rx.replace("</Relationships>", '<Relationship Id="rIdPtDr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + dn + '.xml"/></Relationships>');
+      X.CFB.utils.cfb_add(zip, relPath, enc.encode(rx));
+      var sf = X.CFB.find(zip, "/xl/worksheets/sheet" + (si + 1) + ".xml"), sx = dec.decode(sf.content);
+      if (!/xmlns:r=/.test(sx)) sx = sx.replace("<worksheet ", '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+      var tag = '<drawing r:id="rIdPtDr"/>', mm = /<(legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s>\/]/.exec(sx);
+      sx = mm ? sx.slice(0, mm.index) + tag + sx.slice(mm.index) : sx.replace("</worksheet>", tag + "</worksheet>");
+      X.CFB.utils.cfb_add(zip, "/xl/worksheets/sheet" + (si + 1) + ".xml", enc.encode(sx));
+      ctx = ctx.replace("</Types>", '<Override PartName="/xl/drawings/drawing' + dn + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+    });
+    if (!/Extension="png"/i.test(ctx)) ctx = ctx.replace(/(<Types[^>]*>)/, '$1<Default Extension="png" ContentType="image/png"/>');
+    if (!/Extension="jpeg"/i.test(ctx)) ctx = ctx.replace(/(<Types[^>]*>)/, '$1<Default Extension="jpeg" ContentType="image/jpeg"/>');
+    X.CFB.utils.cfb_add(zip, "/[Content_Types].xml", enc.encode(ctx));
+    return X.CFB.write(zip, { fileType: "zip", type: "array" });
   }
 
   // knižnica zadarmo nezapisuje písmo, farby ani orámovanie, tak ich dopíšeme do xlsx sami
@@ -7075,7 +7155,7 @@ button.filebtn { font-weight: 700; }
     tellShell();
   }
   function dropIfEmpty(n) {
-    if (n && !n.text.trim() && !(n.title || "").trim()) { var i = notes.indexOf(n); if (i >= 0) { notes.splice(i, 1); writeNotes(); } }
+    if (n && !n.text.trim() && !(n.title || "").trim() && !n.imgs) { var i = notes.indexOf(n); if (i >= 0) { notes.splice(i, 1); writeNotes(); } }
   }
   function flushNote() {
     if (noteT) { clearTimeout(noteT); noteT = null; writeNotes(); }
@@ -7088,6 +7168,7 @@ button.filebtn { font-weight: 700; }
     nbText.disabled = !n;
     nbHistReset();
     nbName.value = n ? (n.title || "") : ""; nbName.disabled = !n;
+    if (window.ptNoteImgs) window.ptNoteImgs.show(n);
     savedMsg(n);
     $("viewNotes").classList.toggle("editing", !!(n && edit));
     $("toolsNotes").classList.toggle("editing", !!(n && edit));
@@ -7291,12 +7372,16 @@ button.filebtn { font-weight: 700; }
   });
   function prepareNotesPrint() {
     flushNote();
-    if (!curNote || !curNote.text.trim()) return Promise.reject(new Error("empty"));
+    if (!curNote || (!curNote.text.trim() && !curNote.imgs)) return Promise.reject(new Error("empty"));
     var div = document.createElement("div"); div.className = "notes-print";
     if (curNote.title && curNote.title.trim()) { var h = document.createElement("h2"); h.textContent = curNote.title.trim(); h.style.cssText = "margin:0 0 12pt;font-size:16pt"; div.appendChild(h); }
     div.appendChild(document.createTextNode(curNote.text));
     $("print-area").appendChild(div);
-    return Promise.resolve("@page { size: A4; margin: 2cm; }");
+    var nid = curNote.id;
+    return (window.ptNoteImgs ? window.ptNoteImgs.get(nid) : Promise.resolve([])).then(function (list) {
+      list.forEach(function (it) { var im = document.createElement("img"); im.src = it.src; im.style.cssText = "display:block;max-width:100%;max-height:24cm;margin:10pt 0;"; div.appendChild(im); });
+      return "@page { size: A4; margin: 2cm; }";
+    });
   }
 
   /* ---------- samostatné apky: čo ukázať na úvodnej obrazovke ---------- */
@@ -7788,6 +7873,219 @@ button.filebtn { font-weight: 700; }
   })();
 
 
+
+
+  /* ---------- obrázky: Ctrl+V (snímka obrazovky) a pretiahnutie do Wordu ---------- */
+  function imgFiles(dt) {
+    if (!dt) return [];
+    var out = [];
+    [].forEach.call(dt.files || [], function (f) { if (/^image\//.test(f.type)) out.push(f); });
+    if (!out.length) [].forEach.call(dt.items || [], function (it) { if (it.kind === "file" && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) out.push(f); } });
+    return out;
+  }
+  // zmenší veľké obrázky, aby súbor nenarástol (max 1600 px)
+  function imgToData(file, maxW) {
+    maxW = maxW || 1600;
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, maxW / w);
+        var cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; if (!/png|gif|webp/.test(file.type)) cx.fillRect(0, 0, cv.width, cv.height);
+        cx.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        var png = cv.toDataURL("image/png"), out = png;
+        if (png.length > 1500000) out = cv.toDataURL("image/jpeg", 0.88);
+        res({ src: out, w: cv.width, h: cv.height });
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("img")); };
+      im.src = u;
+    });
+  }
+  window.ptImgFiles = imgFiles; window.ptImgToData = imgToData;
+  (function () {
+    var ed = $("editor");
+    function insert(files, range) {
+      ed.focus();
+      if (range) { var sl = getSelection(); sl.removeAllRanges(); sl.addRange(range); }
+      files.reduce(function (p, f) {
+        return p.then(function () { return imgToData(f).then(function (d) {
+          var w = Math.min(d.w, 640);
+          document.execCommand("insertHTML", false, '<img src="' + d.src + '" width="' + w + '" alt="">');
+        }); });
+      }, Promise.resolve()).then(function () { setDirty(true); status(files.length > 1 ? "Vložené obrázky: " + files.length + "." : "Obrázok je vložený. Kliknutím naň zmeníš veľkosť.", false, 3000); })
+        .catch(function () { status("Obrázok sa nepodarilo vložiť.", true, 3000); });
+    }
+    ed.addEventListener("paste", function (e) {
+      var fs = imgFiles(e.clipboardData); if (!fs.length) return;
+      var html = e.clipboardData.getData("text/html"); if (html && /<img[\s>]/i.test(html) && !/^\s*<img/i.test(html.replace(/<\/?(html|body|meta)[^>]*>|<!--[^>]*-->/gi, ""))) return;
+      e.preventDefault(); e.stopImmediatePropagation(); insert(fs);
+    }, true);
+    ed.addEventListener("dragover", function (e) { if (e.dataTransfer && [].some.call(e.dataTransfer.items || [], function (it) { return it.kind === "file" && /^image\//.test(it.type); })) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; } });
+    ed.addEventListener("drop", function (e) {
+      var fs = imgFiles(e.dataTransfer); if (!fs.length) return;
+      e.preventDefault(); e.stopPropagation(); document.body.classList.remove("dragging");
+      var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+      insert(fs, r && ed.contains(r.startContainer) ? r : null);
+    });
+    // klik na obrázok: menší / väčší / zmazať
+    var bar = document.createElement("div"); bar.id = "imgBar"; bar.hidden = true;
+    bar.innerHTML = '<button type="button" data-ib="-">− Menší</button><button type="button" data-ib="+">+ Väčší</button><button type="button" data-ib="x">Zmazať</button>';
+    document.body.appendChild(bar);
+    var cur = null;
+    function place() { if (!cur) return; var r = cur.getBoundingClientRect(); bar.style.left = Math.max(6, Math.min(r.left, innerWidth - bar.offsetWidth - 6)) + "px"; bar.style.top = Math.max(6, r.top - bar.offsetHeight - 6) + "px"; }
+    function hide() { if (cur) cur.classList.remove("img-on"); cur = null; bar.hidden = true; }
+    ed.addEventListener("click", function (e) { if (e.target.tagName === "IMG") { hide(); cur = e.target; cur.classList.add("img-on"); bar.hidden = false; place(); } else hide(); });
+    bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ib]"); if (!b || !cur) return;
+      var a = b.getAttribute("data-ib");
+      if (a === "x") { cur.remove(); hide(); setDirty(true); return; }
+      var w = +cur.getAttribute("width") || cur.width, nw = Math.round(Math.max(40, Math.min(640, w * (a === "+" ? 1.15 : 1 / 1.15))));
+      cur.setAttribute("width", nw); cur.removeAttribute("height"); setDirty(true); place();
+    });
+    document.addEventListener("pointerdown", function (e) { if (cur && !e.target.closest("#imgBar") && e.target !== cur) hide(); }, true);
+    window.addEventListener("scroll", function () { if (cur) place(); }, true);
+  })();
+
+  /* ---------- obrázky v Poznámkach (Ctrl+V alebo pretiahnutie), uložené v prehliadači ---------- */
+  (function () {
+    var box = $("nbImgs"), nb = $("nbText"); if (!box) return;
+    var dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise(function (res, rej) { var r = indexedDB.open("pt-note-imgs", 1); r.onupgradeneeded = function () { r.result.createObjectStore("n"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; });
+      return dbp;
+    }
+    function get(id) { return db().then(function (d) { return new Promise(function (res) { var q = d.transaction("n").objectStore("n").get(id); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { res([]); }; }); }).catch(function () { return []; }); }
+    function put(id, list) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("n", "readwrite"); t.objectStore("n").put(list, id); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }); }
+    var showing = null;
+    function show(n) {
+      showing = n ? n.id : null; box.innerHTML = ""; box.hidden = true; box.parentNode.classList.remove("has-imgs");
+      if (!n || !n.imgs) return;
+      var id = n.id;
+      get(id).then(function (list) {
+        if (showing !== id) return;
+        box.innerHTML = ""; box.hidden = !list.length; box.parentNode.classList.toggle("has-imgs", !!list.length);
+        list.forEach(function (it, i) {
+          var fig = document.createElement("div"); fig.className = "nb-img";
+          var im = document.createElement("img"); im.src = it.src; im.alt = ""; im.title = "Otvoriť obrázok vo veľkom";
+          im.addEventListener("click", function () { var w = window.open("", "_blank"); if (w) { w.document.title = "Obrázok"; w.document.body.style.cssText = "margin:0;background:#222;display:flex;align-items:center;justify-content:center;min-height:100vh"; var b = w.document.createElement("img"); b.src = it.src; b.style.maxWidth = "100%"; w.document.body.appendChild(b); } });
+          var del = document.createElement("button"); del.type = "button"; del.className = "nb-img-x"; del.textContent = "✕"; del.title = "Odstrániť obrázok"; del.setAttribute("aria-label", "Odstrániť obrázok");
+          del.addEventListener("click", function () { list.splice(i, 1); put(id, list).then(function () { var nn = notes.filter(function (x) { return x.id === id; })[0]; if (nn) { nn.imgs = list.length; nn.t = Date.now(); writeNotes(); show(nn); } }); });
+          fig.appendChild(im); fig.appendChild(del); box.appendChild(fig);
+        });
+      });
+    }
+    function add(files) {
+      if (!curNote) return;
+      var n = curNote, id = n.id;
+      Promise.all(files.map(function (f) { return window.ptImgToData(f, 1600); })).then(function (ds) {
+        return get(id).then(function (list) {
+          ds.forEach(function (d) { list.push({ id: Date.now() + Math.random(), src: d.src, w: d.w, h: d.h }); });
+          return put(id, list).then(function () { n.imgs = list.length; n.t = Date.now(); writeNotes(); renderNotes(); show(n); status(ds.length > 1 ? "Pridané obrázky: " + ds.length + "." : "Obrázok je pridaný pod text poznámky.", false, 3000); });
+        });
+      }).catch(function () { status("Obrázok sa nepodarilo uložiť.", true, 3000); });
+    }
+    nb.addEventListener("paste", function (e) { var fs = window.ptImgFiles(e.clipboardData); if (!fs.length) return; e.preventDefault(); add(fs); });
+    var ed = nb.parentNode;
+    ed.addEventListener("dragover", function (e) { if (e.dataTransfer && [].some.call(e.dataTransfer.items || [], function (it) { return it.kind === "file" && /^image\//.test(it.type); })) { e.preventDefault(); e.stopPropagation(); } });
+    ed.addEventListener("drop", function (e) { var fs = window.ptImgFiles(e.dataTransfer); if (!fs.length) return; e.preventDefault(); e.stopPropagation(); document.body.classList.remove("dragging"); add(fs); });
+    window.ptNoteImgs = { show: show, get: get };
+    if (curNote) show(curNote);
+  })();
+
+  /* ---------- obrázky v Exceli: Ctrl+V / pretiahnutie, posúvanie a zmena veľkosti ---------- */
+  (function () {
+    var wrap = $("sheetWrap"); if (!wrap) return;
+    var selIm = null;
+    function layer() { var L = wrap.querySelector(".ximgs"); if (!L) { L = document.createElement("div"); L.className = "ximgs"; wrap.appendChild(L); } return L; }
+    function tbl() { return wrap.querySelector("table.xl"); }
+    function render() {
+      if (!book) return; var sh = curSheet(), L = layer(), t = tbl(); L.innerHTML = "";
+      if (!t) return;
+      var o0 = origin(); L.style.left = (t.offsetLeft + o0.x) + "px"; L.style.top = (t.offsetTop + o0.y) + "px";
+      (sh.imgs || []).forEach(function (im, i) {
+        var d = document.createElement("div"); d.className = "ximg" + (selIm === im ? " on" : ""); d.style.left = im.px + "px"; d.style.top = im.py + "px"; d.style.width = im.w + "px"; d.style.height = im.h + "px";
+        d.innerHTML = '<img alt="" draggable="false"><span class="ximg-rz" title="Zmeniť veľkosť"></span><button type="button" class="ximg-x" title="Zmazať obrázok" aria-label="Zmazať obrázok">✕</button>';
+        d.firstChild.src = im.src; d._im = im; L.appendChild(d);
+      });
+    }
+    function origin() { var a = tds[0] && tds[0][0]; return a ? { x: a.offsetLeft, y: a.offsetTop } : { x: 0, y: 0 }; }
+    function cellPos(r, c) { var td = tds[r] && tds[r][c], o0 = origin(); return td ? { x: td.offsetLeft - o0.x + 2, y: td.offsetTop - o0.y + 2 } : { x: 2, y: 2 }; }
+    function add(files, pos) {
+      if (!book) return; var sh = curSheet(); sh.imgs = sh.imgs || [];
+      var p = pos || cellPos(active.r, active.c);
+      Promise.all(files.map(function (f) { return window.ptImgToData(f, 1600); })).then(function (ds) {
+        ds.forEach(function (d, i) { var w = Math.min(d.w, 480), h = Math.round(d.h * w / d.w); var im = { src: d.src, px: p.x + i * 20, py: p.y + i * 20, w: w, h: h }; sh.imgs.push(im); selIm = im; });
+        setDirty(true); autosaveSheet(); render();
+        status("Obrázok je vložený. Potiahni ho myšou, rohom zmeníš veľkosť, Delete ho zmaže.", false, 3500);
+      }).catch(function () { status("Obrázok sa nepodarilo vložiť.", true, 3000); });
+    }
+    wrap.addEventListener("paste", function (e) { var fs = window.ptImgFiles(e.clipboardData); if (!fs.length) return; var txt = e.clipboardData.getData("text/plain"); if (txt && txt.trim()) return; e.preventDefault(); e.stopImmediatePropagation(); add(fs); }, true);
+    wrap.addEventListener("dragover", function (e) { if (e.dataTransfer && [].some.call(e.dataTransfer.items || [], function (it) { return it.kind === "file" && /^image\//.test(it.type); })) { e.preventDefault(); e.stopPropagation(); } });
+    wrap.addEventListener("drop", function (e) {
+      var fs = window.ptImgFiles(e.dataTransfer); if (!fs.length) return; e.preventDefault(); e.stopPropagation(); document.body.classList.remove("dragging");
+      var a1 = tds[0] && tds[0][0]; if (!a1) return add(fs);
+      var r = a1.getBoundingClientRect(), z = parseFloat(wrap.style.zoom) || 1;
+      add(fs, { x: Math.max(0, Math.round((e.clientX - r.left * z) / z)), y: Math.max(0, Math.round((e.clientY - r.top * z) / z)) });
+    });
+    wrap.addEventListener("pointerdown", function (e) {
+      var d = e.target.closest(".ximg");
+      if (!d) { if (selIm) { selIm = null; render(); } return; }
+      e.preventDefault(); e.stopPropagation();
+      var im = d._im, sh = curSheet();
+      if (e.target.closest(".ximg-x")) { sh.imgs.splice(sh.imgs.indexOf(im), 1); selIm = null; setDirty(true); autosaveSheet(); render(); return; }
+      selIm = im; wrap.querySelectorAll(".ximg.on").forEach(function (x) { x.classList.remove("on"); }); d.classList.add("on");
+      var rz = !!e.target.closest(".ximg-rz"), z = parseFloat(wrap.style.zoom) || 1, sx = e.clientX, sy = e.clientY, o = { px: im.px, py: im.py, w: im.w, h: im.h }, ratio = im.h / im.w;
+      function mv(ev) {
+        var dx = (ev.clientX - sx) / z, dy = (ev.clientY - sy) / z;
+        if (rz) { im.w = Math.max(30, Math.round(o.w + dx)); im.h = Math.round(im.w * ratio); d.style.width = im.w + "px"; d.style.height = im.h + "px"; }
+        else { im.px = Math.max(0, Math.round(o.px + dx)); im.py = Math.max(0, Math.round(o.py + dy)); d.style.left = im.px + "px"; d.style.top = im.py + "px"; }
+      }
+      function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (im.px !== o.px || im.py !== o.py || im.w !== o.w) { setDirty(true); autosaveSheet(); } }
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (!selIm || !book || $("viewSheet") && $("viewSheet").hidden) return;
+      if (e.key === "Delete" || e.key === "Backspace") { var sh = curSheet(), i = (sh.imgs || []).indexOf(selIm); if (i < 0) return; e.preventDefault(); e.stopPropagation(); sh.imgs.splice(i, 1); selIm = null; setDirty(true); autosaveSheet(); render(); }
+      else if (e.key === "Escape") { selIm = null; render(); }
+    }, true);
+    window.ptSheetImgs = { render: render };
+    window.ptExportXlsx = function () { return exportXlsx(); };
+  })();
+  /* ---------- pravítko vo Worde (cm, ako vo Worde) ---------- */
+  (function () {
+    var ed = $("editor"), H = $("rulH"), V = $("rulV"), CM = 37.795, last = "";
+    function svg(lenMm, m1, m2, vert) {
+      var W = lenMm, out = [], rect = function (a, b, fill) { return vert ? '<rect x="0" y="' + a + '" width="5.5" height="' + (b - a) + '" fill="' + fill + '"/>' : '<rect x="' + a + '" y="0" width="' + (b - a) + '" height="5.5" fill="' + fill + '"/>'; };
+      out.push(rect(0, W, "#d9dde3"), rect(m1, Math.max(m1, W - m2), "#fff"));
+      for (var mm = 0; mm <= W; mm += 2.5) {
+        var rel = (mm - m1) / 10, whole = Math.abs(rel - Math.round(rel)) < 1e-6, half = Math.abs(rel * 2 - Math.round(rel * 2)) < 1e-6;
+        if (whole && Math.round(rel) !== 0) {
+          var n = Math.abs(Math.round(rel)), x = mm.toFixed(2);
+          out.push(vert ? '<text x="2.75" y="' + x + '" transform="rotate(-90 2.75 ' + x + ')" font-size="3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>"
+                        : '<text x="' + x + '" y="2.85" font-size="3" text-anchor="middle" dominant-baseline="central" fill="#555">' + n + "</text>");
+        } else if (!whole) {
+          var h = half ? 1.6 : 0.8, c = (5.5 - h) / 2;
+          out.push(vert ? '<line x1="' + c + '" x2="' + (c + h) + '" y1="' + mm + '" y2="' + mm + '" stroke="#777" stroke-width=".2"/>' : '<line y1="' + c + '" y2="' + (c + h) + '" x1="' + mm + '" x2="' + mm + '" stroke="#777" stroke-width=".2"/>');
+        }
+      }
+      var wcm = (W / 10) + "cm";
+      return '<svg xmlns="http://www.w3.org/2000/svg" ' + (vert ? 'width=".55cm" height="' + wcm + '" viewBox="0 0 5.5 ' + W + '"' : 'width="' + wcm + '" height=".55cm" viewBox="0 0 ' + W + ' 5.5"') + ' style="border:1px solid #c8cdd5;border-radius:2px;box-sizing:content-box">' + out.join("") + "</svg>";
+    }
+    function draw() {
+      if ($("viewDoc").hidden || !H.offsetParent) return;
+      var cs = getComputedStyle(ed), z = parseFloat(ed.style.zoom) || 1;
+      var w = ed.offsetWidth, h = ed.offsetHeight;
+      var key = [w, h, cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].join("|");
+      if (key === last) return; last = key;
+      var mm = function (px) { return Math.round(parseFloat(px) / CM * 100) / 10 * 1; };
+      H.innerHTML = svg(Math.round(w / CM * 10), mm(cs.paddingLeft), mm(cs.paddingRight), false);
+      V.innerHTML = svg(Math.round(h / CM * 10), mm(cs.paddingTop), mm(cs.paddingBottom), true);
+    }
+    window.ptRulers = function () { last = ""; draw(); };
+    if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe(ed);
+    new MutationObserver(function () { if (!$("viewDoc").hidden) { last = ""; draw(); } }).observe($("viewDoc"), { attributes: true, attributeFilter: ["hidden"] });
+  })();
   /* ---------- odkazy (www…) v Poznámkach, Worde aj Exceli: klik ukáže „Otvoriť odkaz“, Ctrl+klik otvorí hneď ---------- */
   (function () {
     var URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'«»]+/gi;
