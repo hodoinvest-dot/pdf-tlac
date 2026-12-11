@@ -357,6 +357,12 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .nb-img img { display: block; max-height: 150px; max-width: 260px; border-radius: 8px; border: 1px solid var(--line); cursor: zoom-in; background: #fff; }
 .nb-img-x { position: absolute; top: 4px; right: 4px; min-height: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .sheet-wrap { position: relative; }
+.xcopy { position: absolute; z-index: 5; pointer-events: none; box-sizing: border-box;
+  background: linear-gradient(90deg,#1e7145 50%,transparent 0) repeat-x 0 0/8px 2px, linear-gradient(90deg,#1e7145 50%,transparent 0) repeat-x 0 100%/8px 2px,
+  linear-gradient(0deg,#1e7145 50%,transparent 0) repeat-y 0 0/2px 8px, linear-gradient(0deg,#1e7145 50%,transparent 0) repeat-y 100% 0/2px 8px;
+  animation: xants .5s linear infinite; }
+@keyframes xants { to { background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px; } }
+@media print { .xcopy { display: none; } }
 .ximgs { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; }
 .ximg { position: absolute; cursor: move; touch-action: none; }
 .ximg img { width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -5577,6 +5583,7 @@ button.filebtn { font-weight: 700; }
     $("sheetWrap").innerHTML = ""; $("sheetWrap").appendChild(t);
     refreshAll();
     if (window.ptSheetImgs) window.ptSheetImgs.render();
+    if (window.ptPaintCopy) window.ptPaintCopy();
     $("sheetNote").textContent = (sh.cells.length > MAX_RENDER ? "Zobrazených je prvých " + MAX_RENDER + " riadkov. " : "") +
       "Vzorce: =SUM(A1:A5), =AVERAGE(), =MIN(), =MAX(), =COUNT(), aj +, −, *, /. Enter = ďalší riadok, Tab = ďalší stĺpec.";
     selectCell(active.r, active.c, false);
@@ -5766,8 +5773,30 @@ button.filebtn { font-weight: 700; }
     if (cut) clearSel();
     status(cut ? "Vystrihnuté. Vlož ich cez Ctrl+V." : "Skopírované " + ((sel.r2 - sel.r1 + 1) * (sel.c2 - sel.c1 + 1)) + " buniek. Vlož ich cez Ctrl+V sem, do Wordu, Excelu alebo e-mailu.", false, 3500);
   }
-  wrapEl.addEventListener("copy", function (e) { copySel(e, false); });
-  wrapEl.addEventListener("cut", function (e) { copySel(e, true); });
+  wrapEl.addEventListener("copy", function (e) { copySel(e, false); markCopy(); });
+  wrapEl.addEventListener("cut", function (e) { copySel(e, true); markCopy(); if (copyMark) copyMark.cut = true; });
+  // pohyblivý prerušovaný rámik okolo skopírovanej oblasti (ako v Exceli), zmizne po Esc alebo písaní
+  var copyMark = null;
+  function markCopy() { var a = document.activeElement; if (a && a.tagName === "TD" && a.dataset.edited && sel.r1 === sel.r2 && sel.c1 === sel.c2) return; copyMark = { sh: curSheet(), r1: sel.r1, c1: sel.c1, r2: sel.r2, c2: sel.c2 }; paintCopy(); }
+  function clearCopy() { if (!copyMark) return; copyMark = null; paintCopy(); }
+  function paintCopy() {
+    var w = $("sheetWrap"), el = w.querySelector(".xcopy");
+    var m = copyMark, a = m && m.sh === curSheet() && tds[m.r1] && tds[m.r1][m.c1];
+    if (!a) { if (el) el.remove(); return; }
+    var r2 = Math.min(m.r2, tds.length - 1), c2 = Math.min(m.c2, tds[0].length - 1), b = tds[r2][c2];
+    if (!el) { el = document.createElement("div"); el.className = "xcopy"; w.appendChild(el); }
+    function off(n) { var x = 0, y = 0; while (n && n !== w) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; if (n && !w.contains(n) && n !== w) break; } return { x: x, y: y }; }
+    var pa = off(a), pb = off(b);
+    el.style.left = (pa.x - 1) + "px"; el.style.top = (pa.y - 1) + "px";
+    el.style.width = (pb.x + b.offsetWidth - pa.x + 2) + "px"; el.style.height = (pb.y + b.offsetHeight - pa.y + 2) + "px";
+  }
+  window.ptPaintCopy = paintCopy;
+  window.ptCopyCutDone = function () { if (copyMark && copyMark.cut) clearCopy(); };
+  document.addEventListener("keydown", function (e) {
+    if (!copyMark) return;
+    if (e.key === "Escape") { clearCopy(); return; }
+    var t = e.target; if (t && t.tagName === "TD" && t.closest("#sheetWrap") && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Delete" || e.key === "Backspace")) clearCopy();
+  }, true);
 
   // posun odkazov vo vzorci pri vložení na iné miesto (A1 -> B2), $A$1 zostane
   function shiftFormula(raw, dr, dc) {
@@ -6029,6 +6058,7 @@ button.filebtn { font-weight: 700; }
     td.dataset.dead = "1";   // starý obsah bunky sa po opustení nesmie zapísať cez vložené hodnoty
     td.blur();
     pasteGrid(grid, r0, c0);
+    if (window.ptCopyCutDone) window.ptCopyCutDone();
     status(grid.rows.length > 1 || (grid.rows[0] && grid.rows[0].length > 1) ? "Vložené: " + grid.rows.length + " riadkov." : "Vložené.", false, 2500);
     return true;
   }
