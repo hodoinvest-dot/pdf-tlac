@@ -507,6 +507,7 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .jpg-opts label { display: grid; gap: 4px; font-weight: 600; }
 .jpg-opts select { min-height: 36px; font: inherit; font-weight: 400; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
 .pn-mark { position: absolute; font: 600 9px/1 var(--font-body); color: #222; background: rgba(255,235,120,.85); padding: 1px 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.lock-has { display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
 .modal-back { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; }
 .modal h3 { margin: 0; font: 700 20px var(--font-display); }
@@ -843,6 +844,7 @@ button.filebtn { font-weight: 700; }
       <button class="linkish" id="appendBtn" type="button">+ Pripojiť PDF alebo fotku</button>
       <button class="linkish" id="blankBtn" type="button">+ Prázdna strana</button>
       <button class="linkish" id="pnBtn" type="button" title="Pridá čísla strán na každú stranu">Čísla strán</button>
+      <button class="linkish" id="lockBtn" type="button" title="Zamknúť PDF heslom alebo heslo odstrániť">🔒 Heslo</button>
       <button class="linkish" id="delSelBtn" type="button" title="Zmaže strany s modrou fajkou">Zmazať označené</button>
       <button class="linkish" id="extractBtn" type="button" title="Strany s modrou fajkou dá do nového PDF v novej karte">Označené do nového PDF</button>
       <label for="range">Strany
@@ -1102,6 +1104,10 @@ button.filebtn { font-weight: 700; }
         <span class="ico" style="background:linear-gradient(135deg,#d93025 0 50%,#8e24aa 50% 100%);font-size:11px;letter-spacing:-.5px">P→J</span>
         <span><b>PDF → JPG</b><span>Strany PDF uložím ako obrázky, napr. na Facebook alebo do e-shopu.</span></span>
       </button>
+      <button type="button" class="new-card" id="lockStart">
+        <span class="ico" style="background:#37474f"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2"/></svg></span>
+        <span><b>Zamknúť PDF heslom</b><span>Daj na PDF heslo alebo ho odstráň, keď heslo poznáš.</span></span>
+      </button>
       <button type="button" class="new-card" id="batchBtn">
         <span class="ico" style="background:var(--accent)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span>
         <span><b>Hromadná tlač PDF</b><span>Vyber naraz viac PDF (napr. faktúry). Vytlačia sa všetky za sebou jedným kliknutím.</span></span>
@@ -1227,6 +1233,7 @@ button.filebtn { font-weight: 700; }
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="p2wFile" accept=".pdf,application/pdf" hidden>
 <input type="file" id="p2jFile" accept=".pdf,application/pdf" hidden>
+<input type="file" id="lockFile" accept=".pdf,application/pdf" hidden>
 <input type="file" id="fileImage" accept="image/*" hidden>
 <div class="pop" id="pop" hidden></div>
 <div id="status" class="status" role="status" hidden></div>
@@ -1435,6 +1442,22 @@ button.filebtn { font-weight: 700; }
     </div>
   </div>
 </div>
+<div class="modal-back" id="lockBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <h3 id="lockTitle">Heslo k PDF</h3>
+    <div class="lock-has" id="lockHas" hidden>
+      <p><b>Toto PDF má heslo.</b> Môžeš ho odstrániť, PDF sa potom otvorí bez hesla.</p>
+      <button type="button" id="unlockGo">Odstrániť heslo a uložiť</button>
+    </div>
+    <p id="lockIntro">Kto bude chcieť PDF otvoriť, musí zadať heslo. Heslo povedz príjemcovi inou cestou, napr. telefonicky.</p>
+    <label class="field">Heslo <input id="lockPw1" type="password" autocomplete="new-password"></label>
+    <label class="field">Heslo ešte raz <input id="lockPw2" type="password" autocomplete="new-password"></label>
+    <label class="inline"><input type="checkbox" id="lockShow"> Ukázať heslo</label>
+    <label class="inline"><input type="checkbox" id="lockNoEdit"> Zakázať úpravy a kopírovanie textu (tlač ostane povolená)</label>
+    <p class="small">Heslo si dobre zapíš. Bez neho sa PDF otvoriť nedá a ani my ho nevieme obnoviť.</p>
+    <div class="row"><button type="button" id="lockCancel">Zrušiť</button><button type="button" class="primary" id="lockGo">Zamknúť a uložiť</button></div>
+  </div>
+</div>
 <div class="modal-back" id="pnBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pnTitle">
     <h3 id="pnTitle">Čísla strán</h3>
@@ -1471,6 +1494,7 @@ button.filebtn { font-weight: 700; }
 <script type="text/plain" id="lib-xlsx" data-src="lib/xlsx.min.js"></script>
 <script type="text/plain" id="lib-docx" data-src="lib/docx.umd.js"></script>
 <script type="text/plain" id="lib-pdflib" data-src="lib/pdf-lib.min.js"></script>
+<script type="text/plain" id="lib-pdflibenc" data-src="lib/pdf-lib-enc.min.js"></script>
 <script type="text/plain" id="lib-fontkit" data-src="lib/fontkit.min.js"></script>
 <script type="text/plain" id="font-regular" data-src="lib/dejavu.b64.txt"></script>
 <script type="text/plain" id="font-bold" data-src="lib/dejavu-bold.b64.txt"></script>
@@ -2085,6 +2109,14 @@ button.filebtn { font-weight: 700; }
     grid.innerHTML = ""; editPane.innerHTML = ""; selObj = null; hidePop();
     findCache = {}; closeFind();
   }
+  // odstráni šifrovanie z dokumentu (heslo poznáme z otvorenia) – potom sa dá upravovať aj ukladať
+  function unlockDoc(doc, pw) {
+    var p = pw != null ? pw : (doc.pw || "");
+    return loadLib("lib-pdflibenc", "PDFLibEnc").then(function (E) { return E.PDFDocument.load(doc.bytes.slice(), { password: p, updateMetadata: false }); })
+      .then(function (d) { return d.save(); })
+      .then(function (b) { doc.bytes = b; doc.locked = false; })
+      .catch(function (e) { console.error(e); var er = new Error("locked"); er.code = "locked"; throw er; });
+  }
   function markModified() { pdfModified = true; setDirty(true); }
   function snapshot() {
     undoStack.push(JSON.stringify({ pages: pages, watermark: watermark, pageNums: pageNums }));
@@ -2108,19 +2140,20 @@ button.filebtn { font-weight: 700; }
 
   // načíta PDF do pamäte, vráti index dokumentu
   function loadPdfDoc(file) {
-    var bytes, usedPw = false;
+    var bytes, usedPw = false, lastPw = null;
     return Promise.all([file.arrayBuffer(), getPdfLib()]).then(function (r) {
       bytes = new Uint8Array(r[0]);
       var task = r[1].getDocument({ data: bytes.slice() });
       task.onPassword = function (update, reason) {
         askPassword(reason === 2).then(function (pw) {
-          if (pw === null) { task.destroy(); } else { usedPw = true; update(pw); }
+          if (pw === null) { task.destroy(); } else { usedPw = true; lastPw = pw; update(pw); }
         });
       };
       return task.promise;
     }).then(function (d) {
       var di = docs.length;
-      docs.push({ pdf: d, bytes: bytes, name: file.name, locked: usedPw });
+      docs.push({ pdf: d, bytes: bytes, name: file.name, locked: usedPw, pw: lastPw });
+      if (usedPw) setTimeout(function () { status("PDF má heslo. Ak ho chceš odstrániť, klikni na 🔒 Heslo.", false, 6000); }, 1500);
       var jobs = [];
       for (var n = 1; n <= d.numPages; n++) jobs.push(d.getPage(n));
       return Promise.all(jobs).then(function (pgs) {
@@ -2265,8 +2298,9 @@ button.filebtn { font-weight: 700; }
       ensureFont();
       if (p2wAuto) { p2wAuto = false; setTimeout(pdfToWord, 50); }
       if (p2jAuto) { p2jAuto = false; setTimeout(function () { $("jpgBtn").click(); }, 50); }
+      if (lockAuto) { lockAuto = false; setTimeout(function () { $("lockBtn").click(); }, 50); }
     }).catch(function (err) {
-      p2wAuto = false; p2jAuto = false;
+      p2wAuto = false; p2jAuto = false; lockAuto = false;
       if (token !== loadToken) return;
       console.error(err);
       if (err && err.name === "PasswordException") { status("Otváranie zrušené.", false, 3000); setMode("start"); return; }
@@ -3450,6 +3484,59 @@ button.filebtn { font-weight: 700; }
     $("wmBack").hidden = true; markModified(); refreshPdfViews();
   };
 
+  // ----- heslo: zamknúť / odomknúť -----
+  var lockAuto = false;
+  $("lockStart").addEventListener("click", function () { $("lockFile").value = ""; $("lockFile").click(); });
+  $("lockFile").addEventListener("change", function () {
+    var f = $("lockFile").files[0]; if (!f) return;
+    if (kindOf(f) !== "pdf") { status("Vyber súbor PDF.", true, 4000); return; }
+    lockAuto = true; openPdf(f);
+  });
+  function anyLocked() { return docs.some(function (d) { return d.pw != null; }); }
+  $("lockBtn").addEventListener("click", function () {
+    if (mode !== "pdf" || !pages.length) return;
+    commitTextEditor();
+    $("lockHas").hidden = !anyLocked();
+    $("lockPw1").value = ""; $("lockPw2").value = ""; $("lockShow").checked = false; $("lockPw1").type = $("lockPw2").type = "password";
+    $("lockIntro").textContent = anyLocked() ? "Alebo daj PDF nové heslo. Kto bude chcieť PDF otvoriť, musí ho zadať." : "Kto bude chcieť PDF otvoriť, musí zadať heslo. Heslo povedz príjemcovi inou cestou, napr. telefonicky.";
+    $("lockBack").hidden = false; setTimeout(function () { $("lockPw1").focus(); }, 30);
+  });
+  $("lockShow").addEventListener("change", function () { $("lockPw1").type = $("lockPw2").type = $("lockShow").checked ? "text" : "password"; });
+  $("lockCancel").addEventListener("click", function () { $("lockBack").hidden = true; });
+  function builtBytes() { return (pdfModified || docs.length !== 1 || docs[0].locked || docs[0].pw != null) ? buildPdf(false) : Promise.resolve(docs[0].bytes); }
+  $("unlockGo").addEventListener("click", function () {
+    var b = $("unlockGo"); b.disabled = true;
+    builtBytes().then(function (bytes) {
+      var n = plainName(baseName(pdfName)) + "-bez-hesla.pdf";
+      saveBlob(new Blob([bytes], { type: "application/pdf" }), n);
+      docs.forEach(function (d) { d.pw = null; });
+      $("lockBack").hidden = true; window.ptTrack && window.ptTrack("odomknut-pdf");
+      status("Heslo je odstránené. PDF bez hesla je uložené ako " + n + " (v Stiahnutých súboroch).", false, 8000);
+    }).catch(function (e) { console.error(e); status(pdfError(e), true, 6000); }).then(function () { b.disabled = false; });
+  });
+  $("lockGo").addEventListener("click", function () {
+    var p1 = $("lockPw1").value, p2 = $("lockPw2").value;
+    if (!p1) { status("Napíš heslo.", true, 4000); $("lockPw1").focus(); return; }
+    if (p1 !== p2) { status("Heslá nie sú rovnaké. Napíš ich znova.", true, 5000); $("lockPw2").focus(); return; }
+    if (p1.length < 4) { status("Heslo je príliš krátke. Daj aspoň 4 znaky.", true, 5000); return; }
+    var noEdit = $("lockNoEdit").checked, b = $("lockGo"); b.disabled = true; b.textContent = "Pracujem…";
+    Promise.all([builtBytes(), loadLib("lib-pdflibenc", "PDFLibEnc")]).then(function (r) {
+      return r[1].PDFDocument.load(r[0], { updateMetadata: false }).then(function (d) {
+        var perm = noEdit ? { printing: "highResolution", modifying: false, copying: false, annotating: false, fillingForms: true, contentAccessibility: true, documentAssembly: false }
+                          : { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true };
+        var own = p1; if (noEdit) { var rb = new Uint8Array(18); crypto.getRandomValues(rb); own = Array.prototype.map.call(rb, function (x) { return (x % 36).toString(36); }).join(""); }
+        d.encrypt({ userPassword: p1, ownerPassword: own, permissions: perm });
+        return d.save();
+      });
+    }).then(function (out) {
+      var n = plainName(baseName(pdfName)) + "-zamknute.pdf";
+      saveBlob(new Blob([out], { type: "application/pdf" }), n);
+      $("lockBack").hidden = true; window.ptTrack && window.ptTrack("zamknut-pdf");
+      status("PDF s heslom je uložené ako " + n + " (v Stiahnutých súboroch). Heslo si zapíš.", false, 8000);
+    }).catch(function (e) { console.error(e); status(e && e.code === "locked" ? pdfError(e) : "PDF sa nepodarilo zamknúť.", true, 6000); })
+      .then(function () { b.disabled = false; b.textContent = "Zamknúť a uložiť"; });
+  });
+
   // ----- čísla strán -----
   function pnOpen() {
     var p = pageNums || { pos: "bc", fmt: "snz", start: 1, size: 10, skip: false };
@@ -3652,9 +3739,12 @@ button.filebtn { font-weight: 700; }
         var chain = Promise.resolve();
         Object.keys(need).forEach(function (di) {
           chain = chain.then(function () {
-            if (docs[di].locked) { var er = new Error("locked"); er.code = "locked"; throw er; }
-            return P.PDFDocument.load(docs[di].bytes, { updateMetadata: false }).catch(function (err) {
-              if (/encrypt/i.test(String(err && err.message))) { var er = new Error("locked"); er.code = "locked"; throw er; }
+            return (docs[di].locked ? unlockDoc(docs[di]) : Promise.resolve()).then(function () { return P.PDFDocument.load(docs[di].bytes, { updateMetadata: false }); }).catch(function (err) {
+              if (err && err.code === "locked") throw err;
+              if (/encrypt/i.test(String(err && err.message))) {
+                // PDF zamknuté len proti úpravám (bez hesla na otvorenie)
+                return unlockDoc(docs[di], "").then(function () { return P.PDFDocument.load(docs[di].bytes, { updateMetadata: false }); });
+              }
               throw err;
             }).then(function (src) {
               srcs[di] = src;
@@ -7224,6 +7314,7 @@ button.filebtn { font-weight: 700; }
       opt("W", "PDF → Word (.docx)", "Urobí z PDF Word, v ktorom môžeš prepisovať text.", pdfToWord);
       opt("↓", "Zmenšiť PDF", "Menší súbor, ktorý prejde aj cez e-mail.", function () { $("shrinkBtn").click(); });
       opt("✂", "Rozdeliť PDF", "Každá strana alebo vybrané strany ako samostatné PDF.", function () { $("splitBtn").click(); });
+      opt("🔒", "Zamknúť PDF heslom", "Uloží kópiu PDF, ktorú otvorí len ten, kto pozná heslo.", function () { $("lockBtn").click(); });
       opt("JPG", "PDF → JPG / PNG", "Strany ako obrázky, napr. na Facebook alebo do e-shopu.", function () { $("jpgBtn").click(); });
     }
   }
@@ -7746,7 +7837,7 @@ button.filebtn { font-weight: 700; }
     if (!APP) return;
     var h1 = document.querySelector(".brand h1");
     if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = { pdf: "PDF", word: "Word", excel: "Excel", notes: "Poznámky" }[APP] + " ";
-    var keep = { pdf: ["mergeBtn", "p2jStart", "batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
+    var keep = { pdf: ["mergeBtn", "p2jStart", "lockStart", "batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
     document.querySelectorAll(".new-row .new-card").forEach(function (c) { c.hidden = keep.indexOf(c.id || c.getAttribute("data-new")) < 0; });
     var chips = { pdf: ["pdf", "img", "inv"], word: ["word"], excel: ["excel"] }[APP] || [];
     document.querySelectorAll(".drop .types .chip").forEach(function (c) { c.hidden = !chips.some(function (k) { return c.classList.contains(k); }); });
