@@ -245,7 +245,7 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 #toolsPdf #zoomBar.inl { margin-left: auto; }
 #toolsPdf #zoomBar.inl + .count { margin-left: 12px; }
 #toolsEdit #zoomSel { display: none; }
-.page { display: grid; gap: 8px; justify-items: center; cursor: pointer; user-select: none; }
+.page { display: grid; gap: 8px; justify-items: center; align-content: start; cursor: pointer; user-select: none; }
 .sheet {
   position: relative; background: #fff; box-shadow: var(--paper-shadow); border-radius: 3px;
   outline: 3px solid transparent; outline-offset: 3px; transition: outline-color .12s, opacity .12s;
@@ -506,6 +506,7 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .jpg-opts { display: grid; gap: 8px; }
 .jpg-opts label { display: grid; gap: 4px; font-weight: 600; }
 .jpg-opts select { min-height: 36px; font: inherit; font-weight: 400; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.pn-mark { position: absolute; font: 600 9px/1 var(--font-body); color: #222; background: rgba(255,235,120,.85); padding: 1px 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
 .modal-back { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; }
 .modal h3 { margin: 0; font: 700 20px var(--font-display); }
@@ -841,6 +842,9 @@ button.filebtn { font-weight: 700; }
       <button class="small-btn p2w-btn" id="toWordBtn" type="button" title="Urobí z PDF Word dokument, ktorý môžeš prepisovať"><span class="w-ico">W</span> PDF → Word</button>
       <button class="linkish" id="appendBtn" type="button">+ Pripojiť PDF alebo fotku</button>
       <button class="linkish" id="blankBtn" type="button">+ Prázdna strana</button>
+      <button class="linkish" id="pnBtn" type="button" title="Pridá čísla strán na každú stranu">Čísla strán</button>
+      <button class="linkish" id="delSelBtn" type="button" title="Zmaže strany s modrou fajkou">Zmazať označené</button>
+      <button class="linkish" id="extractBtn" type="button" title="Strany s modrou fajkou dá do nového PDF v novej karte">Označené do nového PDF</button>
       <label for="range">Strany
         <input id="range" type="text" inputmode="numeric" placeholder="napr. 1-3, 5" autocomplete="off">
       </label>
@@ -914,6 +918,7 @@ button.filebtn { font-weight: 700; }
       <button type="button" id="objSmall" title="Zmenšiť vybraný prvok (−)" aria-label="Zmenšiť vybraný prvok">− Menší</button><button type="button" id="objBig" title="Zväčšiť vybraný prvok (+)" aria-label="Zväčšiť vybraný prvok">+ Väčší</button>
       <button type="button" id="delObjBtn" title="Zmazať vybraný prvok">Zmazať</button>
       <button type="button" id="wmBtn" title="Vodotlač na všetky strany">Vodotlač</button>
+      <button type="button" id="pnBtn2" title="Čísla strán na každú stranu">Čísla strán</button>
     </div>
     <div class="hint-row" id="hintRow" hidden><span id="toolHint">Ťukni na prvok a potiahni ho. Veľkosť zmeníš modrým štvorčekom v rohu alebo tlačidlami Menší a Väčší. Delete ho zmaže.</span></div>
 
@@ -1428,6 +1433,22 @@ button.filebtn { font-weight: 700; }
       <button type="button" id="signCancel">Zrušiť</button>
       <button type="button" class="primary" id="signSave">Použiť podpis</button>
     </div>
+  </div>
+</div>
+<div class="modal-back" id="pnBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pnTitle">
+    <h3 id="pnTitle">Čísla strán</h3>
+    <p>Číslo sa pridá na každú stranu. Uvidíš ho v náhľade, pri tlači aj v uloženom PDF.</p>
+    <div class="jpg-opts">
+      <label>Kde <select id="pnPos"><option value="bc" selected>Dole v strede</option><option value="br">Dole vpravo</option><option value="bl">Dole vľavo</option><option value="tc">Hore v strede</option><option value="tr">Hore vpravo</option></select></label>
+      <label>Ako <select id="pnFmt"><option value="n">1</option><option value="sn">Strana 1</option><option value="snz" selected>Strana 1 z 5</option><option value="nz">1 / 5</option><option value="dash">– 1 –</option></select></label>
+    </div>
+    <div class="row left">
+      <label class="field">Začať číslom <input id="pnStart" type="number" min="0" max="9999" value="1"></label>
+      <label class="field">Veľkosť písma <input id="pnSize" type="number" min="6" max="40" value="10"></label>
+    </div>
+    <label class="inline"><input type="checkbox" id="pnSkip"> Bez čísla na prvej strane (titulná strana)</label>
+    <div class="row"><button type="button" id="pnRemove">Odstrániť čísla</button><button type="button" id="pnCancel">Zrušiť</button><button type="button" class="primary" id="pnOk">Použiť</button></div>
   </div>
 </div>
 <div class="modal-back" id="wmBack" hidden>
@@ -2050,7 +2071,7 @@ button.filebtn { font-weight: 700; }
      ===================================================================== */
   var grid = $("viewPdf"), rangeInput = $("range"), countEl = $("count"), editPane = $("editPane");
   var docs = [], pages = [], loadToken = 0, currentFile = null, pdfName = "", pdfModified = false, pdfMerged = false;
-  var watermark = null, pdfView = "pages", uid = 1, undoStack = [];
+  var watermark = null, pageNums = null, pdfView = "pages", uid = 1, undoStack = [];
   var thumbCache = {}, textCache = {};
   var pdfBlobUrl = null;
   var BLANK_VIEW = [0, 0, 595.28, 841.89];
@@ -2060,19 +2081,19 @@ button.filebtn { font-weight: 700; }
   function closePdf() {
     loadToken++;
     docs.forEach(function (d) { try { d.pdf.destroy(); } catch (e) {} });
-    docs = []; pages = []; thumbCache = {}; textCache = {}; undoStack = []; watermark = null; pdfModified = false;
+    docs = []; pages = []; thumbCache = {}; textCache = {}; undoStack = []; watermark = null; pageNums = null; pdfModified = false;
     grid.innerHTML = ""; editPane.innerHTML = ""; selObj = null; hidePop();
     findCache = {}; closeFind();
   }
   function markModified() { pdfModified = true; setDirty(true); }
   function snapshot() {
-    undoStack.push(JSON.stringify({ pages: pages, watermark: watermark }));
+    undoStack.push(JSON.stringify({ pages: pages, watermark: watermark, pageNums: pageNums }));
     if (undoStack.length > 60) undoStack.shift();
   }
   function undo() {
     if (!undoStack.length) { status("Nie je čo vrátiť.", false, 2000); return; }
     var s = JSON.parse(undoStack.pop());
-    pages = s.pages; watermark = s.watermark; selObj = null;
+    pages = s.pages; watermark = s.watermark; pageNums = s.pageNums || null; selObj = null;
     markModified(); refreshPdfViews();
   }
 
@@ -2320,7 +2341,8 @@ button.filebtn { font-weight: 700; }
       var el = document.createElement("div");
       el.className = "page" + (e.sel ? " on" : ""); el.dataset.i = i; el.tabIndex = 0; el.draggable = true;
       el.setAttribute("role", "checkbox"); el.setAttribute("aria-checked", e.sel ? "true" : "false");
-      el.innerHTML = '<div class="sheet"><span class="tick"></span></div>' +
+      var pnT = pnText(i, pages.length), pnP = pageNums ? pageNums.pos : "";
+      el.innerHTML = '<div class="sheet"><span class="tick"></span>' + (pnT ? '<span class="pn-mark" style="' + (pnP[0] === "t" ? "top:4%;" : "bottom:4%;") + (pnP[1] === "c" ? "left:50%;transform:translateX(-50%)" : pnP[1] === "r" ? "right:6%" : "left:6%") + '">' + pnT + "</span>" : "") + '</div>' +
         '<div class="page-label">Strana ' + (i + 1) + (e.d < 0 ? " (prázdna)" : "") + '</div>' +
         '<div class="ptools">' +
         '<button type="button" data-act="left" title="Posunúť dopredu" aria-label="Posunúť dopredu">‹</button>' +
@@ -2754,6 +2776,21 @@ button.filebtn { font-weight: 700; }
   function arrowHead(a, b, len) {
     var ang = Math.atan2(b.y - a.y, b.x - a.x), sp = Math.PI / 7;
     return [{ x: b.x - len * Math.cos(ang - sp), y: b.y - len * Math.sin(ang - sp) }, b, { x: b.x - len * Math.cos(ang + sp), y: b.y - len * Math.sin(ang + sp) }];
+  }
+  // čísla strán: text pre i-tu stranu (od 0) z n
+  function pnText(i, n) {
+    if (!pageNums || i < 0) return "";
+    if (pageNums.skip && i === 0) return "";
+    var k = i + pageNums.start - (pageNums.skip ? 1 : 0), z = n + pageNums.start - 1 - (pageNums.skip ? 1 : 0);
+    return { n: String(k), sn: "Strana " + k, snz: "Strana " + k + " z " + z, nz: k + " / " + z, dash: "– " + k + " –" }[pageNums.fmt] || String(k);
+  }
+  // rám strany tak, ako ju vidíš (po otočení): A = ľavý horný roh, u = doprava, v = dole
+  function visFrame(e) {
+    var x0 = e.view[0], y0 = e.view[1], x1 = e.view[2], y1 = e.view[3], r = ((totalRot(e) % 360) + 360) % 360;
+    if (r === 90) return { A: { x: x0, y: y0 }, u: { x: 0, y: 1 }, v: { x: 1, y: 0 }, W: y1 - y0, H: x1 - x0 };
+    if (r === 180) return { A: { x: x1, y: y0 }, u: { x: -1, y: 0 }, v: { x: 0, y: 1 }, W: x1 - x0, H: y1 - y0 };
+    if (r === 270) return { A: { x: x1, y: y1 }, u: { x: 0, y: -1 }, v: { x: -1, y: 0 }, W: y1 - y0, H: x1 - x0 };
+    return { A: { x: x0, y: y1 }, u: { x: 1, y: 0 }, v: { x: 0, y: -1 }, W: x1 - x0, H: y1 - y0 };
   }
   function wmObj(e) {
     if (!watermark) return null;
@@ -3413,6 +3450,43 @@ button.filebtn { font-weight: 700; }
     $("wmBack").hidden = true; markModified(); refreshPdfViews();
   };
 
+  // ----- čísla strán -----
+  function pnOpen() {
+    var p = pageNums || { pos: "bc", fmt: "snz", start: 1, size: 10, skip: false };
+    $("pnPos").value = p.pos; $("pnFmt").value = p.fmt; $("pnStart").value = p.start; $("pnSize").value = p.size; $("pnSkip").checked = !!p.skip;
+    $("pnRemove").hidden = !pageNums; $("pnBack").hidden = false;
+  }
+  $("pnBtn").addEventListener("click", pnOpen); $("pnBtn2").addEventListener("click", pnOpen);
+  $("pnCancel").onclick = function () { $("pnBack").hidden = true; };
+  $("pnRemove").onclick = function () { snapshot(); pageNums = null; $("pnBack").hidden = true; markModified(); refreshPdfViews(); status("Čísla strán sú odstránené.", false, 3000); };
+  $("pnOk").onclick = function () {
+    snapshot();
+    pageNums = { pos: $("pnPos").value, fmt: $("pnFmt").value, start: Math.max(0, Math.round(+$("pnStart").value || 1)), size: Math.min(40, Math.max(6, +$("pnSize").value || 10)), skip: $("pnSkip").checked };
+    $("pnBack").hidden = true; markModified(); refreshPdfViews();
+    window.ptTrack && window.ptTrack("cisla-stran");
+    status("Čísla strán sú pridané. Uvidíš ich pri tlači aj v uloženom PDF.", false, 5000);
+  };
+  // ----- označené strany: zmazať / do nového PDF -----
+  $("delSelBtn").addEventListener("click", function () {
+    var n = pages.filter(function (p) { return p.sel; }).length;
+    if (!n) { status("Najprv označ strany, ktoré chceš zmazať (klikni na ne).", true, 5000); return; }
+    if (n === pages.length) { status("Označené sú všetky strany. Klikni Zrušiť výber a potom označ len strany, ktoré chceš zmazať.", true, 7000); return; }
+    snapshot(); pages = pages.filter(function (p) { return !p.sel; }); pages.forEach(function (p) { p.sel = true; });
+    markModified(); refreshPdfViews();
+    status("Zmazala som " + n + (n === 1 ? " stranu" : n < 5 ? " strany" : " strán") + ". Ak to bol omyl, klikni Späť (Ctrl+Z).", false, 6000);
+  });
+  $("extractBtn").addEventListener("click", function () {
+    var n = pages.filter(function (p) { return p.sel; }).length;
+    if (!n) { status("Najprv označ strany, ktoré chceš dať do nového PDF.", true, 5000); return; }
+    commitTextEditor(); status("Pripravujem nové PDF…");
+    buildPdf(true).then(function (b) {
+      var f = new File([b], baseName(pdfName) + "-vybrane-strany.pdf", { type: "application/pdf" });
+      window.ptTrack && window.ptTrack("vybrat-strany");
+      if (inTab) { parent.postMessage({ pt: "openNew", files: [f] }, "*"); status("Nové PDF s " + n + (n === 1 ? " stranou" : " stranami") + " je v novej karte.", false, 5000); }
+      else { saveBlob(f, f.name); status("Uložené ako " + f.name + ".", false, 5000); }
+    }).catch(function (e) { console.error(e); status(pdfError(e), true, 6000); });
+  });
+
   /* ---------- hľadanie v PDF ---------- */
   var findCache = {}, find = { q: "", hits: [], cur: -1, token: 0 };
   function foldStr(s) { return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
@@ -3614,6 +3688,14 @@ button.filebtn { font-weight: 700; }
 
       function finishPage(P, pg, e) {
         pg.setRotation(P.degrees(totalRot(e)));
+        var pnT = pnText(list.indexOf(e), list.length);
+        if (pnT) {
+          var fr = visFrame(e), sz = pageNums.size, tw = fontR.widthOfTextAtSize(pnT, sz), mg = 28;
+          var lx = pageNums.pos[1] === "c" ? (fr.W - tw) / 2 : pageNums.pos[1] === "r" ? fr.W - mg - tw : mg;
+          var ly = pageNums.pos[0] === "t" ? mg - 6 + sz * 0.8 : fr.H - mg + 6;
+          var bp = L(fr, lx, ly);
+          pg.drawText(pnT, { x: bp.x, y: bp.y, size: sz, font: fontR, color: P.rgb(0.15, 0.15, 0.15), rotate: P.degrees(Math.atan2(fr.u.y, fr.u.x) * 180 / Math.PI) });
+        }
         var chain = Promise.resolve();
         e.annots.forEach(function (o) { chain = chain.then(function () { return drawObj(P, pg, o); }); });
         return chain.then(function () {
