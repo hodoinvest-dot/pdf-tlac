@@ -848,6 +848,7 @@ button.filebtn { font-weight: 700; }
       <button type="button" class="primary small-btn" id="nbNew">+ Nová poznámka</button>
       <button type="button" id="nbUndo" title="Späť – vráti posledné písanie alebo mazanie (Ctrl+Z)" disabled>↶ Späť</button>
       <button type="button" id="nbRedo" title="Znova – vráti, čo si dal(a) Späť (Ctrl+Y)" disabled>↷ Znova</button>
+      <button type="button" id="nbReload" title="Obnoviť – načíta poznámku znova, napr. zmeny z druhého počítača (F5)">↻ Obnoviť</button>
       <input type="search" id="nbSearch" placeholder="Hľadať v poznámkach" aria-label="Hľadať v poznámkach" autocomplete="off">
       <label for="nbSize">Písmo
         <select id="nbSize"><option value="14">Malé</option><option value="16" selected>Stredné</option><option value="19">Veľké</option><option value="23">Veľmi veľké</option></select>
@@ -7240,7 +7241,7 @@ button.filebtn { font-weight: 700; }
     clearTimeout(noteAutoT);
     var n = curNote, h = n && noteHandles[n.id];
     if (!autoOn() || !h) return;
-    noteAutoT = setTimeout(function () { if (n.text.trim()) writeHandle(h, txtBlob(n.text)).catch(function () { status("Automatické uloženie sa nepodarilo. Klikni na Uložiť.", true, 6000); }); }, 1500);
+    noteAutoT = setTimeout(function () { noteAutoT = null; var tx = n.text; if (tx.trim()) writeHandle(h, txtBlob(tx)).then(function () { noteSynced[n.id] = tx; }).catch(function () { status("Automatické uloženie sa nepodarilo. Klikni na Uložiť.", true, 6000); }); }, 1500);
   }
   function noteChanged() {
     autoNote();
@@ -7321,7 +7322,7 @@ button.filebtn { font-weight: 700; }
       r.forEach(function (x, i) {
         var n = { id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), title: x.f.name.replace(/\.txt$/i, ""), text: x.t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), t: Date.now() + i, o: topO() };
         notes.unshift(n); last = n;
-        var fh = fileHandles && fileHandles.get(x.f); if (fh) noteHandles[n.id] = fh;
+        var fh = fileHandles && fileHandles.get(x.f); if (fh) { noteHandles[n.id] = fh; noteSynced[n.id] = n.text; ptKeepHandle(n.id, fh); }
       });
       writeNotes(); $("nbSearch").value = ""; curNote = null; selectNote(last, true);
       status(r.length === 1 ? "Poznámka „" + noteTitle(last) + "“ je otvorená a uložená v zozname." : "Otvorila som " + r.length + " poznámky.", false, 5000);
@@ -7357,20 +7358,70 @@ button.filebtn { font-weight: 700; }
     }
   });
   function txtBlob(s) { return new Blob(["﻿" + s.replace(/\r?\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }); }
-  var noteHandles = {};
+  var noteHandles = {}, noteSynced = {};
+  // prepojenie poznámky so súborom ostane aj po zatvorení apky (IndexedDB)
+  function hdb() { return new Promise(function (ok, no) { var q = indexedDB.open("pt-note-handles", 1); q.onupgradeneeded = function () { q.result.createObjectStore("h"); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }
+  function ptKeepHandle(id, h) { try { hdb().then(function (d) { d.transaction("h", "readwrite").objectStore("h").put(h, id); }).catch(function () {}); } catch (e) {} }
+  try { hdb().then(function (d) { var st = d.transaction("h").objectStore("h"), q = st.openCursor(); q.onsuccess = function () { var c = q.result; if (!c) return; if (!noteHandles[c.key]) noteHandles[c.key] = c.value; c.continue(); }; }).catch(function () {}); } catch (e) {}
+  // Obnoviť: načíta poznámku znova (zo súboru, ak je prepojená, inak z pamäte apky)
+  var lastKey = 0, lastMod = 0;
+  function readHandleText(h) {
+    var ok = h.queryPermission ? h.queryPermission({ mode: "read" }).then(function (p) { return p === "granted"; }) : Promise.resolve(true);
+    return ok.then(function (yes) { if (!yes) { var e = new Error("perm"); e.name = "NotAllowedError"; throw e; } return h.getFile(); }).then(function (f) { lastMod = f.lastModified; return f.text(); }).then(function (t) { return t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"); });
+  }
+  function applyNoteText(n, t) {
+    noteSynced[n.id] = t;
+    if (n.text === t) return false;
+    n.text = t; n.t = Date.now();
+    if (curNote === n) { var pos = nbText.selectionStart; nbText.value = t; try { nbText.setSelectionRange(Math.min(pos, t.length), Math.min(pos, t.length)); } catch (e) {} }
+    writeNotes(); renderNotes(); showNoteTitle(); return true;
+  }
+  function reloadNote(manual) {
+    if (mode !== "notes") return;
+    var n = curNote, h = n && noteHandles[n.id];
+    if (!h) {
+      if (!manual) return;
+      flushNote();
+      var fresh = readNotes(), f = n && fresh.filter(function (x) { return x.id === n.id; })[0];
+      notes = fresh; curNote = null;
+      if (f) { curNote = f; nbText.value = f.text; nbName.value = f.title || ""; }
+      renderNotes(); showNoteTitle();
+      status("Obnovené. Na prepojenie dvoch počítačov ulož poznámku cez Uložiť ako do spoločného priečinka (napr. disk F: alebo OneDrive) a zapni Automatické ukladanie. Na druhom počítači ju otvor tlačidlom Otvoriť.", false, 9000);
+      return;
+    }
+    (manual && h.requestPermission ? h.requestPermission({ mode: "readwrite" }).then(function () { return readHandleText(h); }) : readHandleText(h)).then(function (t) {
+      if (curNote !== n) return;
+      if (!manual) {
+        // automaticky len keď tu nie sú neuložené zmeny a práve nepíšeš
+        if (noteAutoT || Date.now() - lastKey < 3000) return;
+        if (noteSynced[n.id] !== undefined && n.text !== noteSynced[n.id]) return;
+        if (noteSynced[n.id] === undefined && !(lastMod > (n.t || 0))) { noteSynced[n.id] = n.text; return; }
+      }
+      var ch = applyNoteText(n, t);
+      if (manual) status(ch ? "Načítané zo súboru " + h.name + ". Zmeny z druhého počítača sú tu." : "Poznámka je aktuálna (" + h.name + ").", false, 4500);
+      else if (ch) status("Poznámka sa aktualizovala zo súboru " + h.name + ".", false, 3500);
+    }).catch(function () { if (manual) status("Súbor " + h.name + " sa nedá načítať. Otvor ho znova tlačidlom Otvoriť.", true, 6000); });
+  }
+  window.ptReloadNote = reloadNote;
+  $("nbReload").addEventListener("click", function () { reloadNote(true); });
+  nbText.addEventListener("input", function () { lastKey = Date.now(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "F5" && mode === "notes" && !e.ctrlKey) { e.preventDefault(); reloadNote(true); } }, true);
+  window.addEventListener("focus", function () { reloadNote(false); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) reloadNote(false); });
+  setInterval(function () { if (!document.hidden) reloadNote(false); }, 5000);
   function saveNoteTxt(asNew) {
     flushNote();
     if (!curNote || !curNote.text.trim()) { status("Poznámka je prázdna.", true, 4000); return; }
     var n = plainName(noteTitle(curNote).slice(0, 50)) + ".txt", note = curNote, blob = txtBlob(curNote.text), h = noteHandles[note.id];
     ptUse("ulozenie-poznamky");
     if (h && !asNew) {
-      writeHandle(h, blob).then(function () { status("Uložené do " + h.name + ".", false, 4000); })
+      var tx0 = curNote.text; writeHandle(h, blob).then(function () { noteSynced[note.id] = tx0; status("Uložené do " + h.name + ".", false, 4000); })
         .catch(function () { delete noteHandles[note.id]; saveNoteTxt(true); });
       return;
     }
     if (window.showSaveFilePicker) {
       window.showSaveFilePicker({ suggestedName: n, types: [{ description: "Textový súbor", accept: { "text/plain": [".txt"] } }] }).then(function (hh) {
-        return writeHandle(hh, blob).then(function () { noteHandles[note.id] = hh; status("Uložené ako " + hh.name + ". Ďalšie Uložiť už uloží rovno sem.", false, 5000); });
+        var tx1 = note.text; return writeHandle(hh, blob).then(function () { noteHandles[note.id] = hh; noteSynced[note.id] = tx1; ptKeepHandle(note.id, hh); status("Uložené ako " + hh.name + ". Ďalšie Uložiť už uloží rovno sem.", false, 5000); });
       }).catch(function (e) { if (e && e.name === "AbortError") return; saveBlob(blob, n); status("Uložené ako " + n + ". Nájdeš ho v Stiahnutých súboroch.", false, 5000); });
       return;
     }
