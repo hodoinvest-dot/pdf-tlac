@@ -8507,7 +8507,10 @@ button.filebtn { font-weight: 700; }
       e.preventDefault();
       if (pipWin) return;
       var r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      function mv(ev) { box.style.right = "auto"; box.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - r.width)) + "px"; box.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + "px"; }
+      function mv(ev) {
+        // potiahnutie k okraju okna = vytiahnuť von (samostatné okienko)
+        if (pipApi() && (ev.clientX < 14 || ev.clientX > innerWidth - 14 || ev.clientY > innerHeight - 14)) { up(); box.hidden = true; goVon(); return; }
+        box.style.right = "auto"; box.style.left = Math.max(0, Math.min(ev.clientX - dx, innerWidth - r.width)) + "px"; box.style.top = Math.max(0, Math.min(ev.clientY - dy, innerHeight - 40)) + "px"; }
       function up() { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); try { store("pt-calc-pos", JSON.stringify({ x: parseInt(box.style.left), y: parseInt(box.style.top) })); } catch (e) {} }
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     });
