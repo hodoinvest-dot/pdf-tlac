@@ -8439,7 +8439,17 @@ button.filebtn { font-weight: 700; }
       try { var ps = JSON.parse(load("pt-calc-pos") || "null"); if (ps && innerWidth > 560) { box.style.left = Math.max(4, Math.min(ps.x, innerWidth - box.offsetWidth - 4)) + "px"; box.style.top = Math.max(4, Math.min(ps.y, innerHeight - 60)) + "px"; box.style.right = "auto"; } } catch (e) {}
       render(); box.focus();
     }
-    function closeCalc() { if (pipWin) { var pw = pipWin; if (pw.__ptBack) pw.__ptBack(); try { pw.close(); } catch (e) {} return; } box.hidden = true; $("calcBtn").classList.remove("on"); }
+    function closeCalc() {
+      // vždy zavrieť – aj keď sa okienko „Von“ medzitým stratilo
+      var pw = pipWin;
+      if (pw) {
+        try { if (pw.__ptBack) pw.__ptBack(); } catch (e) {}
+        try { pw.close(); } catch (e) {}
+        if (pipWin) { pipWin = null; box.classList.remove("calc-pip"); pipBtn.textContent = "⧉ Von"; }
+        if (box.ownerDocument !== document) { try { home.insertBefore(box, home2 && home2.parentNode === home ? home2 : null); } catch (e) {} }
+      }
+      box.hidden = true; $("calcBtn").classList.remove("on");
+    }
     // vytiahnuť von: samostatné malé okno navrchu (Document Picture-in-Picture v Chrome/Edge)
     var pipBtn = $("calcPip"), pipWin = null, home = box.parentNode, home2 = box.nextSibling;
     function pipApi() { try { return (window.top && window.top.documentPictureInPicture) || window.documentPictureInPicture || null; } catch (e) { return window.documentPictureInPicture || null; } }
@@ -8467,8 +8477,15 @@ button.filebtn { font-weight: 700; }
         w.addEventListener("pagehide", back);
       }).catch(function () { status("Kalkulačku sa nepodarilo vytiahnuť von. Skús to v prehliadači Chrome alebo Edge.", true, 4000); });
     });
-    $("calcBtn").addEventListener("click", function () { if (pipWin) { try { pipWin.focus(); } catch (e) {} return; } if (box.hidden) openCalc(); else closeCalc(); });
-    $("calcClose").addEventListener("click", closeCalc);
+    $("calcBtn").addEventListener("click", function () {
+      var alive = false; try { alive = !!(pipWin && !pipWin.closed && box.ownerDocument !== document); } catch (e) {}
+      if (alive) { try { pipWin.focus(); } catch (e) {} return; }
+      if (pipWin) closeCalc();
+      if (box.hidden) openCalc(); else closeCalc();
+    });
+    $("calcClose").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); closeCalc(); });
+    $("calcClose").addEventListener("pointerup", function (e) { if (e.button === 0) closeCalc(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden && box.ownerDocument === document && !document.querySelector(".modal-back:not([hidden])")) closeCalc(); });
     // presúvanie za hlavičku
     $("calcHead").addEventListener("pointerdown", function (e) {
       if (e.target.closest("button") || innerWidth <= 560) return;
