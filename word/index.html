@@ -486,6 +486,23 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .form-list label.chk { display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--fg); }
 .form-list label.chk input { width: 20px; height: 20px; accent-color: var(--accent); }
 .shrink-res { font-weight: 600; color: var(--fg) !important; }
+.merge-modal { width: min(520px, 100%); }
+.merge-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow: auto; counter-reset: m; }
+.merge-list li { counter-increment: m; display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: grab; }
+.merge-list li::before { content: counter(m) "."; font-weight: 700; color: var(--muted); min-width: 22px; }
+.merge-list li.drag { opacity: .45; }
+.merge-list li.over { border-color: var(--accent); box-shadow: 0 -3px 0 var(--accent) inset; }
+.merge-list .mn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.merge-list .ms { color: var(--muted); font-size: 12px; }
+.merge-list button { min-height: 28px; padding: 2px 8px; }
+.tool-hero { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin-bottom: 16px; display: grid; gap: 12px; justify-items: start; }
+.tool-hero h1 { margin: 0; font: 800 28px/1.2 var(--font-display); }
+.tool-hero > p { margin: 0; color: var(--muted); font-size: 16px; max-width: 760px; }
+.tool-hero .big { font-size: 17px; padding: 12px 22px; }
+.tool-hero ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; line-height: 1.45; }
+.tool-hero details { width: 100%; border-top: 1px solid var(--line); padding-top: 8px; }
+.tool-hero summary { cursor: pointer; font-weight: 700; }
+.tool-hero details p { margin: 6px 0 0; color: var(--muted); }
 .modal-back { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; }
 .modal h3 { margin: 0; font: 700 20px var(--font-display); }
@@ -1036,6 +1053,7 @@ button.filebtn { font-weight: 700; }
     </div>
   </div>
   <section class="start" id="start">
+
     <div class="resume" id="resume" hidden>
       <p id="resumeText">Máš rozpísaný dokument.</p>
       <button type="button" class="primary" id="resumeBtn">Pokračovať</button>
@@ -1066,6 +1084,10 @@ button.filebtn { font-weight: 700; }
       <button type="button" class="new-card" id="p2wStart">
         <span class="ico" style="background:linear-gradient(135deg,#d93025 0 50%,var(--word) 50% 100%);font-size:11px;letter-spacing:-.5px">P→W</span>
         <span><b>PDF → Word</b><span>Vyber PDF a urobím z neho Word, v ktorom môžeš prepisovať text.</span></span>
+      </button>
+      <button type="button" class="new-card" id="mergeBtn">
+        <span class="ico" style="background:#d93025"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h7v8H4zM13 13h7v8h-7zM11 7h4a2 2 0 0 1 2 2v2M15 9l2 2 2-2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+        <span><b>Spojiť PDF</b><span>Vyber viac PDF, zoraď ich a spojím ich do jedného súboru.</span></span>
       </button>
       <button type="button" class="new-card" id="batchBtn">
         <span class="ico" style="background:var(--accent)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span>
@@ -1208,6 +1230,19 @@ button.filebtn { font-weight: 700; }
   </form>
 </div>
 
+<input type="file" id="mergeInput" multiple accept=".pdf,application/pdf" hidden>
+<div class="modal-back" id="mergeBack" hidden>
+  <div class="modal merge-modal" role="dialog" aria-modal="true" aria-labelledby="mergeTitle">
+    <h3 id="mergeTitle">Spojiť PDF</h3>
+    <p>Potiahni súbory do poradia, v akom ich chceš mať. Prvý bude na začiatku.</p>
+    <ol class="merge-list" id="mergeList"></ol>
+    <button type="button" id="mergeAdd">+ Pridať ďalšie PDF</button>
+    <div class="row">
+      <button type="button" id="mergeCancel">Zrušiť</button>
+      <button type="button" class="primary" id="mergeGo">Spojiť</button>
+    </div>
+  </div>
+</div>
 <div class="modal-back" id="askBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
     <h3 id="askTitle">Neuložené zmeny</h3>
@@ -1839,6 +1874,58 @@ button.filebtn { font-weight: 700; }
   }
   $("openBtn").addEventListener("click", function () { if (mode === "notes") $("nbOpen").click(); else pick(); });
   $("openBtn2").addEventListener("click", pick);
+  // Spojiť PDF: výber súborov, poradie ťahaním, potom jedno PDF
+  var mergeFiles = [];
+  function mergeRender() {
+    var ol = $("mergeList"); ol.innerHTML = "";
+    mergeFiles.forEach(function (f, i) {
+      var li = document.createElement("li"); li.draggable = true; li.dataset.i = i;
+      var kb = f.size > 1048576 ? (f.size / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(f.size / 1024)) + " kB";
+      li.innerHTML = '<span class="mn"></span><span class="ms"></span><button type="button" data-m="up" title="Vyššie">↑</button><button type="button" data-m="down" title="Nižšie">↓</button><button type="button" data-m="del" title="Odstrániť zo zoznamu">✕</button>';
+      li.querySelector(".mn").textContent = f.name; li.querySelector(".ms").textContent = kb;
+      li.querySelector('[data-m="up"]').disabled = i === 0; li.querySelector('[data-m="down"]').disabled = i === mergeFiles.length - 1;
+      ol.appendChild(li);
+    });
+    $("mergeGo").disabled = mergeFiles.length < 2;
+    $("mergeGo").textContent = mergeFiles.length < 2 ? "Pridaj aspoň 2 PDF" : "Spojiť " + mergeFiles.length + " PDF";
+  }
+  function mergeAddFiles(list) {
+    var add = Array.prototype.slice.call(list || []).filter(function (f) { return kindOf(f) === "pdf"; });
+    if (list && list.length && !add.length) status("Spojiť sa dajú len PDF súbory.", true, 5000);
+    mergeFiles = mergeFiles.concat(add); mergeRender(); $("mergeBack").hidden = false;
+  }
+  window.ptMergeAdd = mergeAddFiles;
+  $("mergeBtn").addEventListener("click", function () { mergeFiles = []; $("mergeInput").value = ""; $("mergeInput").click(); });
+  $("mergeAdd").addEventListener("click", function () { $("mergeInput").value = ""; $("mergeInput").click(); });
+  $("mergeInput").addEventListener("change", function () { mergeAddFiles($("mergeInput").files); });
+  $("mergeCancel").addEventListener("click", function () { $("mergeBack").hidden = true; mergeFiles = []; });
+  $("mergeGo").addEventListener("click", function () { if (mergeFiles.length < 2) return; $("mergeBack").hidden = true; var l = mergeFiles; mergeFiles = []; openPdfBatch(l, false, true); });
+  $("mergeList").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-m]"); if (!b) return;
+    var i = +b.closest("li").dataset.i, m = b.dataset.m;
+    if (m === "del") mergeFiles.splice(i, 1);
+    else { var j = m === "up" ? i - 1 : i + 1; if (j < 0 || j >= mergeFiles.length) return; var t = mergeFiles[i]; mergeFiles[i] = mergeFiles[j]; mergeFiles[j] = t; }
+    mergeRender();
+  });
+  (function () {
+    var ol = $("mergeList"), from = -1;
+    ol.addEventListener("dragstart", function (e) { var li = e.target.closest("li"); if (!li) return; from = +li.dataset.i; li.classList.add("drag"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "m"); } catch (x) {} });
+    ol.addEventListener("dragend", function () { from = -1; mergeRender(); });
+    ol.addEventListener("dragover", function (e) {
+      var li = e.target.closest("li");
+      if (from < 0) { if (e.dataTransfer && [].some.call(e.dataTransfer.types || [], function (t) { return t === "Files"; })) e.preventDefault(); return; }
+      e.preventDefault(); ol.querySelectorAll(".over").forEach(function (x) { x.classList.remove("over"); }); if (li) li.classList.add("over");
+    });
+    ol.addEventListener("drop", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (from < 0) { if (e.dataTransfer && e.dataTransfer.files.length) mergeAddFiles(e.dataTransfer.files); return; }
+      var li = e.target.closest("li"), to = li ? +li.dataset.i : mergeFiles.length - 1;
+      var f = mergeFiles.splice(from, 1)[0]; mergeFiles.splice(to, 0, f); from = -1; mergeRender();
+    });
+    $("mergeBack").addEventListener("dragover", function (e) { e.preventDefault(); });
+    $("mergeBack").addEventListener("drop", function (e) { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer && e.dataTransfer.files.length) mergeAddFiles(e.dataTransfer.files); });
+  })();
+  document.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { var t = $(b.getAttribute("data-go")); if (t) t.click(); }); });
   var batchPick = false;
   fileInput.addEventListener("change", function () {
     if (batchPick) { batchPick = false; openPdfBatch(fileInput.files, true); return; }
@@ -1939,7 +2026,7 @@ button.filebtn { font-weight: 700; }
      PDF: strany, tlač a úpravy
      ===================================================================== */
   var grid = $("viewPdf"), rangeInput = $("range"), countEl = $("count"), editPane = $("editPane");
-  var docs = [], pages = [], loadToken = 0, currentFile = null, pdfName = "", pdfModified = false;
+  var docs = [], pages = [], loadToken = 0, currentFile = null, pdfName = "", pdfModified = false, pdfMerged = false;
   var watermark = null, pdfView = "pages", uid = 1, undoStack = [];
   var thumbCache = {}, textCache = {};
   var pdfBlobUrl = null;
@@ -2067,7 +2154,7 @@ button.filebtn { font-weight: 700; }
   // hromadná tlač: viac PDF za sebou v jednom náhľade, potom rovno tlač
   var batchClose = false;
   window.addEventListener("afterprint", function () { if (batchClose && inTab) { batchClose = false; setTimeout(function () { parent.postMessage({ pt: "closeMe" }, "*"); }, 300); } });
-  function openPdfBatch(list, autoPrint) {
+  function openPdfBatch(list, autoPrint, merge) {
     var all = Array.prototype.slice.call(list || []);
     var files = all.filter(function (f) { return kindOf(f) === "pdf"; });
     var skipped = all.length - files.length;
@@ -2088,7 +2175,8 @@ button.filebtn { font-weight: 700; }
         if (token !== loadToken) return;
         if (!all2.length) { status("Súbory sa nepodarilo otvoriť.", true, 6000); setMode("start"); return; }
         pages = all2; currentFile = files[0]; pdfModified = false;
-        pdfName = docs.length === 1 ? docs[0].name : docs.length + " PDF dokumentov";
+        pdfName = docs.length === 1 ? docs[0].name : docs.length + " PDF dokumentov"; pdfMerged = false;
+        if (merge) { pdfName = baseName(files[0].name) + "-spojene.pdf"; pdfModified = true; pdfMerged = true; }
         if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
         pdfBlobUrl = URL.createObjectURL(new Blob([docs[0].bytes], { type: "application/pdf" }));
         rangeInput.value = "";
@@ -2098,7 +2186,10 @@ button.filebtn { font-weight: 700; }
         ensureFont();
         window.ptTrack && window.ptTrack("hromadna-tlac");
         var note = (bad.length ? " Nepodarilo sa otvoriť: " + bad.join(", ") + "." : "") + (skipped ? " Súbory, ktoré nie sú PDF, som vynechala." : "");
-        if (autoPrint) {
+        if (merge) {
+          setDirty(true); window.ptTrack && window.ptTrack("spojit-pdf");
+          status("Spojila som " + docs.length + " PDF do jedného (" + pages.length + " strán). Klikni Uložiť a vznikne jeden súbor. Môžeš ho aj hneď vytlačiť." + note, !!bad.length, 9000);
+        } else if (autoPrint) {
           status("Pripravujem tlač " + docs.length + " dokumentov…" + note, !!bad.length, 6000);
           setTimeout(function () { $("printBtn").click(); }, 300);
         } else status(docs.length + " dokumentov je pripravených na tlač." + note, !!bad.length, 6000);
@@ -2113,7 +2204,7 @@ button.filebtn { font-weight: 700; }
     closePdf(); token = loadToken;
     loadPdfDoc(file).then(function (list) {
       if (token !== loadToken) return;
-      pages = list; currentFile = file; pdfName = file.name; pdfModified = false;
+      pages = list; currentFile = file; pdfName = file.name; pdfModified = false; pdfMerged = false;
       if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
       pdfBlobUrl = URL.createObjectURL(new Blob([docs[0].bytes], { type: "application/pdf" }));
       rangeInput.value = "";
@@ -6751,7 +6842,7 @@ button.filebtn { font-weight: 700; }
   function fileParts() {
     var isDoc = mode === "doc", isPdf = mode === "pdf";
     return {
-      name: isPdf ? baseName(pdfName) + (pdfModified ? "-upravene" : "") + ".pdf" : isDoc ? baseName(docName) + ".docx" : baseName(book.name) + ".xlsx",
+      name: isPdf ? baseName(pdfName) + (pdfModified && !pdfMerged ? "-upravene" : "") + ".pdf" : isDoc ? baseName(docName) + ".docx" : baseName(book.name) + ".xlsx",
       make: isPdf ? function () { return currentPdfBytes(false).then(function (b) { return new Blob([b], { type: "application/pdf" }); }); } : isDoc ? exportDocx : exportXlsx
     };
   }
@@ -7484,7 +7575,7 @@ button.filebtn { font-weight: 700; }
     if (!APP) return;
     var h1 = document.querySelector(".brand h1");
     if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = { pdf: "PDF", word: "Word", excel: "Excel", notes: "Poznámky" }[APP] + " ";
-    var keep = { pdf: ["batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
+    var keep = { pdf: ["mergeBtn", "batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
     document.querySelectorAll(".new-row .new-card").forEach(function (c) { c.hidden = keep.indexOf(c.id || c.getAttribute("data-new")) < 0; });
     var chips = { pdf: ["pdf", "img", "inv"], word: ["word"], excel: ["excel"] }[APP] || [];
     document.querySelectorAll(".drop .types .chip").forEach(function (c) { c.hidden = !chips.some(function (k) { return c.classList.contains(k); }); });
