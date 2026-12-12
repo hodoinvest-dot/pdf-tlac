@@ -8462,9 +8462,16 @@ button.filebtn { font-weight: 700; }
     var pipBtn = $("calcPip"), pipWin = null, home = box.parentNode, home2 = box.nextSibling;
     function pipApi() { try { return (window.top && window.top.documentPictureInPicture) || window.documentPictureInPicture || null; } catch (e) { return window.documentPictureInPicture || null; } }
     if (pipApi()) pipBtn.hidden = false;
+    function wantVon() { try { return load("pt-calc-von") === "1"; } catch (e) { return false; } }
     pipBtn.addEventListener("click", function () {
       var api = pipApi(); if (!api) return;
-      if (pipWin) { var pw = pipWin; if (pw.__ptBack) pw.__ptBack(); try { pw.close(); } catch (e) {} openCalc(); return; }
+      if (pipWin) { try { store("pt-calc-von", "0"); } catch (e) {} var pw = pipWin; if (pw.__ptBack) pw.__ptBack(); try { pw.close(); } catch (e) {} openCalc(); return; }
+      goVon();
+    });
+    function goVon() {
+      var api = pipApi(); if (!api) { openCalc(); return; }
+      try { store("pt-calc-von", "1"); } catch (e) {}
+      if (box.hidden) render();
       api.requestWindow({ width: 320, height: 520 }).then(function (w) {
         pipWin = w;
         document.querySelectorAll("style").forEach(function (st) { var c = w.document.createElement("style"); c.textContent = st.textContent; w.document.head.appendChild(c); });
@@ -8483,13 +8490,13 @@ button.filebtn { font-weight: 700; }
         };
         w.__ptBack = back;
         w.addEventListener("pagehide", back);
-      }).catch(function () { status("Kalkulačku sa nepodarilo vytiahnuť von. Skús to v prehliadači Chrome alebo Edge.", true, 4000); });
-    });
+      }).catch(function () { status("Kalkulačku sa nepodarilo vytiahnuť von. Skús to v prehliadači Chrome alebo Edge.", true, 4000); if (box.hidden) openCalc(); });
+    }
     $("calcBtn").addEventListener("click", function () {
       var alive = false; try { alive = !!(pipWin && !pipWin.closed && box.ownerDocument !== document); } catch (e) {}
       if (alive) { try { pipWin.focus(); } catch (e) {} return; }
       if (pipWin) closeCalc();
-      if (box.hidden) openCalc(); else closeCalc();
+      if (box.hidden) { if (wantVon() && pipApi()) goVon(); else openCalc(); } else closeCalc();
     });
     $("calcClose").addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); closeCalc(); });
     $("calcClose").addEventListener("pointerup", function (e) { if (e.button === 0) closeCalc(); });
