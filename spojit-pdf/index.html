@@ -495,6 +495,9 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .tool-hero details { width: 100%; border-top: 1px solid var(--line); padding-top: 8px; }
 .tool-hero summary { cursor: pointer; font-weight: 700; }
 .tool-hero details p { margin: 6px 0 0; color: var(--muted); }
+.jpg-opts { display: grid; gap: 8px; }
+.jpg-opts label { display: grid; gap: 4px; font-weight: 600; }
+.jpg-opts select { min-height: 36px; font: inherit; font-weight: 400; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
 .modal-back { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; }
 .modal h3 { margin: 0; font: 700 20px var(--font-display); }
@@ -847,6 +850,7 @@ button.filebtn { font-weight: 700; }
       <button class="primary small-btn" id="invXmlBtn" type="button" hidden>Zobraziť e-faktúru</button>
       <button class="linkish" id="shrinkBtn" type="button">Zmenšiť PDF</button>
       <button class="linkish" id="splitBtn" type="button">Rozdeliť PDF</button>
+      <button class="linkish" id="jpgBtn" type="button">PDF → JPG</button>
       <button class="linkish" id="nativeBtn" type="button">Otvoriť v prehliadači</button>
       <button class="linkish" id="shareBtn" type="button" hidden>Poslať do inej apky</button>
       <span class="count" id="count"></span>
@@ -1081,6 +1085,10 @@ button.filebtn { font-weight: 700; }
         <span class="ico" style="background:#d93025"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h7v8H4zM13 13h7v8h-7zM11 7h4a2 2 0 0 1 2 2v2M15 9l2 2 2-2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
         <span><b>Spojiť PDF</b><span>Vyber viac PDF, zoraď ich a spojím ich do jedného súboru.</span></span>
       </button>
+      <button type="button" class="new-card" id="p2jStart">
+        <span class="ico" style="background:linear-gradient(135deg,#d93025 0 50%,#8e24aa 50% 100%);font-size:11px;letter-spacing:-.5px">P→J</span>
+        <span><b>PDF → JPG</b><span>Strany PDF uložím ako obrázky, napr. na Facebook alebo do e-shopu.</span></span>
+      </button>
       <button type="button" class="new-card" id="batchBtn">
         <span class="ico" style="background:var(--accent)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span>
         <span><b>Hromadná tlač PDF</b><span>Vyber naraz viac PDF (napr. faktúry). Vytlačia sa všetky za sebou jedným kliknutím.</span></span>
@@ -1205,6 +1213,7 @@ button.filebtn { font-weight: 700; }
 <input type="file" id="fileAppend" accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="p2wFile" accept=".pdf,application/pdf" hidden>
+<input type="file" id="p2jFile" accept=".pdf,application/pdf" hidden>
 <input type="file" id="fileImage" accept="image/*" hidden>
 <div class="pop" id="pop" hidden></div>
 <div id="status" class="status" role="status" hidden></div>
@@ -1361,6 +1370,20 @@ button.filebtn { font-weight: 700; }
     <label class="inline-opt"><input type="radio" name="splitMode" value="sel"> <span><b>Iba označené strany</b><br><small>Strany s modrou fajkou dám do jedného nového PDF.</small></span></label>
     <p class="small" id="splitNote">Viac súborov ti uložím naraz v jednom balíku .zip.</p>
     <div class="row"><button type="button" id="splitCancel">Zrušiť</button><button type="button" class="primary" id="splitGo">Rozdeliť a uložiť</button></div>
+  </div>
+</div>
+<div class="modal-back" id="jpgBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jpgTitle">
+    <h3 id="jpgTitle">PDF → obrázky</h3>
+    <p id="jpgInfo"></p>
+    <div class="jpg-opts">
+      <label>Formát <select id="jpgFmt"><option value="jpg" selected>JPG – menší súbor (fotky, Facebook)</option><option value="png">PNG – ostrejší text, väčší súbor</option></select></label>
+      <label>Kvalita <select id="jpgDpi"><option value="96">Malá – na web a e-mail</option><option value="150" selected>Bežná</option><option value="300">Vysoká – na tlač</option></select></label>
+    </div>
+    <label class="inline-opt"><input type="radio" name="jpgMode" value="all" checked> <span><b>Všetky strany</b></span></label>
+    <label class="inline-opt"><input type="radio" name="jpgMode" value="sel"> <span><b>Iba označené strany</b><br><small>Strany s modrou fajkou.</small></span></label>
+    <p class="small">Jednu stranu uložím ako obrázok, viac strán naraz v jednom balíku .zip.</p>
+    <div class="row"><button type="button" id="jpgCancel">Zrušiť</button><button type="button" class="primary" id="jpgGo">Uložiť obrázky</button></div>
   </div>
 </div>
 <div class="modal-back" id="formBack" hidden>
@@ -2081,7 +2104,13 @@ button.filebtn { font-weight: 700; }
 
   /* ---------- Fotky → PDF ---------- */
   $("imgBtn").addEventListener("click", function () { $("fileImg").value = ""; $("fileImg").click(); });
-  var p2wAuto = false;
+  var p2wAuto = false, p2jAuto = false;
+  $("p2jStart").addEventListener("click", function () { $("p2jFile").value = ""; $("p2jFile").click(); });
+  $("p2jFile").addEventListener("change", function () {
+    var f = $("p2jFile").files[0]; if (!f) return;
+    if (kindOf(f) !== "pdf") { status("Vyber súbor PDF.", true, 4000); return; }
+    p2jAuto = true; openPdf(f);
+  });
   $("p2wStart").addEventListener("click", function () { $("p2wFile").value = ""; $("p2wFile").click(); });
   $("p2wFile").addEventListener("change", function () {
     var f = $("p2wFile").files[0]; if (!f) return;
@@ -2206,8 +2235,9 @@ button.filebtn { font-weight: 700; }
       status(null);
       ensureFont();
       if (p2wAuto) { p2wAuto = false; setTimeout(pdfToWord, 50); }
+      if (p2jAuto) { p2jAuto = false; setTimeout(function () { $("jpgBtn").click(); }, 50); }
     }).catch(function (err) {
-      p2wAuto = false;
+      p2wAuto = false; p2jAuto = false;
       if (token !== loadToken) return;
       console.error(err);
       if (err && err.name === "PasswordException") { status("Otváranie zrušené.", false, 3000); setMode("start"); return; }
@@ -3744,6 +3774,64 @@ button.filebtn { font-weight: 700; }
       window.ptTrack && window.ptTrack("rozdelit-pdf");
     }).catch(function (e) { console.error(e); status(pdfError(e), true, 6000); })
       .then(function () { $("splitGo").disabled = false; $("splitGo").textContent = "Rozdeliť a uložiť"; });
+  });
+
+  /* ---------- PDF → JPG / PNG ---------- */
+  $("jpgBtn").addEventListener("click", function () {
+    if (mode !== "pdf" || !pages.length) return;
+    commitTextEditor();
+    var k = pages.length, sel = pages.filter(function (p) { return p.sel; }).length;
+    $("jpgInfo").textContent = "PDF má " + k + (k === 1 ? " stranu" : k < 5 ? " strany" : " strán") + ". Každú stranu uložím ako samostatný obrázok.";
+    document.querySelector('input[name="jpgMode"][value="sel"]').closest("label").hidden = k === 1 || sel === k || !sel;
+    document.querySelector('input[name="jpgMode"][value="all"]').checked = true;
+    $("jpgBack").hidden = false;
+  });
+  $("jpgCancel").addEventListener("click", function () { $("jpgBack").hidden = true; });
+  $("jpgGo").addEventListener("click", function () {
+    var fmt = $("jpgFmt").value, dpi = +$("jpgDpi").value, onlySel = document.querySelector('input[name="jpgMode"]:checked').value === "sel";
+    var base = plainName(baseName(pdfName)), ext = fmt === "png" ? ".png" : ".jpg", mime = fmt === "png" ? "image/png" : "image/jpeg";
+    var nums = []; pages.forEach(function (p, i) { if (!onlySel || p.sel) nums.push(i + 1); });
+    if (!nums.length) { status("Nie je označená žiadna strana.", true, 5000); return; }
+    $("jpgGo").disabled = true; $("jpgGo").textContent = "Pracujem…";
+    currentPdfBytes(false).then(function (bytes) { return getPdfLib().then(function (lib) { return lib.getDocument({ data: bytes.slice ? bytes.slice() : bytes }).promise; }); }).then(function (tmp) {
+      var outs = [], chain = Promise.resolve();
+      nums.forEach(function (n, k) {
+        chain = chain.then(function () {
+          status("Ukladám stranu " + (k + 1) + " / " + nums.length + "…");
+          return tmp.getPage(n).then(function (pg) {
+            var vp = pg.getViewport({ scale: dpi / 72 }), cv = document.createElement("canvas");
+            var lim = 16e6 / (vp.width * vp.height); if (lim < 1) vp = pg.getViewport({ scale: dpi / 72 * Math.sqrt(lim) });
+            cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+            var ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+            return pg.render({ canvasContext: ctx, viewport: vp, annotationMode: 2 }).promise.then(function () {
+              return new Promise(function (ok) { cv.toBlob(ok, mime, 0.9); });
+            }).then(function (bl) { return bl.arrayBuffer(); }).then(function (ab) {
+              outs.push({ name: base + (nums.length === 1 && tmp.numPages === 1 ? "" : "-strana-" + n) + ext, bytes: new Uint8Array(ab) });
+              cv.width = cv.height = 0;
+            });
+          });
+        });
+      });
+      return chain.then(function () { try { tmp.destroy(); } catch (e) {} return outs; });
+    }).then(function (outs) {
+      if (outs.length === 1) {
+        saveBlob(new Blob([outs[0].bytes], { type: mime }), outs[0].name);
+        status("Uložené ako " + outs[0].name + ". Nájdeš ho v Stiahnutých súboroch.", false, 6000);
+        return;
+      }
+      return loadLib("lib-xlsx", "XLSX").then(function (X) {
+        var C = X.CFB, z = C.utils.cfb_new();
+        outs.forEach(function (o) { C.utils.cfb_add(z, o.name, o.bytes); });
+        var zip = C.write(z, { fileType: "zip", type: "array", compression: false });
+        var zn = base + "-obrazky.zip";
+        saveBlob(new Blob([zip], { type: "application/zip" }), zn);
+        status(outs.length + (outs.length < 5 ? " obrázky sú uložené" : " obrázkov je uložených") + " v balíku " + zn + " (v Stiahnutých súboroch). Otvoríš ho dvojklikom.", false, 8000);
+      });
+    }).then(function () {
+      $("jpgBack").hidden = true;
+      window.ptTrack && window.ptTrack("pdf-na-jpg");
+    }).catch(function (e) { console.error(e); status(pdfError(e), true, 6000); })
+      .then(function () { $("jpgGo").disabled = false; $("jpgGo").textContent = "Uložiť obrázky"; });
   });
 
   /* ---------- Vyplniť PDF formulár ---------- */
@@ -7046,6 +7134,7 @@ button.filebtn { font-weight: 700; }
       opt("W", "PDF → Word (.docx)", "Urobí z PDF Word, v ktorom môžeš prepisovať text.", pdfToWord);
       opt("↓", "Zmenšiť PDF", "Menší súbor, ktorý prejde aj cez e-mail.", function () { $("shrinkBtn").click(); });
       opt("✂", "Rozdeliť PDF", "Každá strana alebo vybrané strany ako samostatné PDF.", function () { $("splitBtn").click(); });
+      opt("JPG", "PDF → JPG / PNG", "Strany ako obrázky, napr. na Facebook alebo do e-shopu.", function () { $("jpgBtn").click(); });
     }
   }
   function shareNow() {
@@ -7567,7 +7656,7 @@ button.filebtn { font-weight: 700; }
     if (!APP) return;
     var h1 = document.querySelector(".brand h1");
     if (h1 && h1.firstChild && h1.firstChild.nodeType === 3) h1.firstChild.nodeValue = { pdf: "PDF", word: "Word", excel: "Excel", notes: "Poznámky" }[APP] + " ";
-    var keep = { pdf: ["mergeBtn", "batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
+    var keep = { pdf: ["mergeBtn", "p2jStart", "batchBtn", "imgBtn"], word: ["doc"], excel: ["sheet"] }[APP] || [];
     document.querySelectorAll(".new-row .new-card").forEach(function (c) { c.hidden = keep.indexOf(c.id || c.getAttribute("data-new")) < 0; });
     var chips = { pdf: ["pdf", "img", "inv"], word: ["word"], excel: ["excel"] }[APP] || [];
     document.querySelectorAll(".drop .types .chip").forEach(function (c) { c.hidden = !chips.some(function (k) { return c.classList.contains(k); }); });
