@@ -1,4 +1,4 @@
-const CACHE = 'pdf-tlac-v29-19';
+const CACHE = 'pdf-tlac-v29-20';
 const LIBS = 'pdf-tlac-lib-a5c3b80b';   // knižnice: menia sa zriedka, preto zvlášť (build.py sem dá odtlačok)
 const SHARED = 'pdf-tlac-shared';
 const APPS = ['pdf/', 'word/', 'excel/', 'poznamky/'];

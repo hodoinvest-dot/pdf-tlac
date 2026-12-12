@@ -324,9 +324,9 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 .doc-wrap { display: flex; justify-content: center; }
 .rul-c, .rul-h, .rul-v { display: none; }
 @media (pointer: fine) and (min-width: 701px) {
-  .doc-wrap { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: start; }
+  .doc-wrap { display: grid; grid-template-columns: auto minmax(0, max-content); justify-content: safe center; align-items: start; }
   .rul-c, .rul-h, .rul-v { display: block; }
-  .rul-h { height: .55cm; width: 21cm; margin-bottom: 4px; }
+  .rul-h { height: .55cm; min-width: 0; overflow: hidden; margin-bottom: 4px; }
   .rul-v { width: .55cm; margin-right: 4px; align-self: stretch; }
   .rul-h svg, .rul-v svg { display: block; }
 }
@@ -508,6 +508,8 @@ table.xl td:focus { box-shadow: inset 0 0 0 2px var(--accent); white-space: pre-
 .jpg-opts select { min-height: 36px; font: inherit; font-weight: 400; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
 .pn-mark { position: absolute; font: 600 9px/1 var(--font-body); color: #222; background: rgba(255,235,120,.85); padding: 1px 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
 .lock-has { display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.xfh { position: absolute; z-index: 6; width: 8px; height: 8px; background: var(--accent); border: 1.5px solid #fff; box-sizing: content-box; cursor: crosshair; touch-action: none; }
+.xfill { position: absolute; z-index: 5; pointer-events: none; border: 2px dashed #7a8494; box-sizing: border-box; }
 .modal-back { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: min(440px, 100%); display: grid; gap: 14px; }
 .modal h3 { margin: 0; font: 700 20px var(--font-display); }
@@ -1019,6 +1021,15 @@ button.filebtn { font-weight: 700; }
         </select>
       </label>
       <label for="gridLines" class="chk"><input type="checkbox" id="gridLines" checked> Mriežka</label>
+      <label for="xFreeze" title="Ukotviť priečky – riadok alebo stĺpec ostane na mieste, keď posúvaš tabuľku">
+        <select id="xFreeze">
+          <option value="none">Ukotviť: nič</option>
+          <option value="r">Ukotviť horný riadok</option>
+          <option value="c">Ukotviť prvý stĺpec</option>
+          <option value="rc">Ukotviť riadok aj stĺpec</option>
+          <option value="cell">Ukotviť po označenú bunku</option>
+        </select>
+      </label>
     </div>
   </div>
   <div class="findbar" id="findBar" hidden>
@@ -5334,7 +5345,7 @@ button.filebtn { font-weight: 700; }
       else {
         var wb = X.read(data, { type: "array", cellDates: false, cellFormula: true, cellStyles: true, cellNF: true });
         var styles = /\.(xlsx|xlsm)$/i.test(file.name) ? readXlsxStyles(X, data) : {};
-        sheets = wb.SheetNames.map(function (sn) { return importSheet(X, wb.Sheets[sn], sn, styles[sn] || {}); });
+        sheets = wb.SheetNames.map(function (sn) { var s1 = importSheet(X, wb.Sheets[sn], sn, styles[sn] || {}); if (styles["!fz:" + sn]) s1.freeze = styles["!fz:" + sn]; return s1; });
       }
       book = { name: file.name.replace(/\.(xls|csv|ods|xlsm)$/i, ".xlsx"), sheets: sheets.length ? sheets : [blankSheet("Hárok1", 50, 14)], active: 0 };
       showSheet();
@@ -5479,6 +5490,7 @@ button.filebtn { font-weight: 700; }
           map[a.r + "," + a.c] = x;
         });
         out[sn.getAttribute("name")] = map;
+        els(doc, "pane").forEach(function (p) { if (p.getAttribute("state") === "frozen" || p.getAttribute("state") === "frozenSplit") { var fz = { r: Math.round(+p.getAttribute("ySplit") || 0), c: Math.round(+p.getAttribute("xSplit") || 0) }; if (fz.r || fz.c) out["!fz:" + sn.getAttribute("name")] = fz; } });
       });
     } catch (e) { console.warn("styles", e); }
     return out;
@@ -5938,6 +5950,7 @@ button.filebtn { font-weight: 700; }
     refreshAll();
     if (window.ptSheetImgs) window.ptSheetImgs.render();
     if (window.ptPaintCopy) window.ptPaintCopy();
+    applyFreeze();
     $("sheetNote").textContent = (sh.cells.length > MAX_RENDER ? "Zobrazených je prvých " + MAX_RENDER + " riadkov. " : "") +
       "Vzorce: =SUM(A1:A5), =AVERAGE(), =MIN(), =MAX(), =COUNT(), aj +, −, *, /. Enter = ďalší riadok, Tab = ďalší stĺpec.";
     selectCell(active.r, active.c, false);
@@ -5984,6 +5997,7 @@ button.filebtn { font-weight: 700; }
       for (c = sel.c1; c <= Math.min(sel.c2, tds[0].length - 1); c++) { var td = tds[r][c]; if (td && +td.dataset.r === r && +td.dataset.c === c) { td.classList.add("insel"); selPainted.push(td); } }
     }
     var multi = !single;
+    placeFillHandle();
     $("cellName").textContent = multi ? colName(sel.c1) + (sel.r1 + 1) + ":" + colName(sel.c2) + (sel.r2 + 1) : colName(active.c) + (active.r + 1);
   }
   function forSel(fn) {
@@ -6052,7 +6066,7 @@ button.filebtn { font-weight: 700; }
   function autosaveSheet() {
     clearTimeout(sheetT);
     sheetT = setTimeout(function () {
-      var light = { name: book.name, active: book.active, sheets: book.sheets.map(function (s) { return { name: s.name, cells: s.cells, bold: s.bold, fmt: s.fmt, style: s.style, merges: s.merges, colW: s.colW, rowH: s.rowH, imgs: s.imgs }; }) };
+      var light = { name: book.name, active: book.active, sheets: book.sheets.map(function (s) { return { name: s.name, cells: s.cells, bold: s.bold, fmt: s.fmt, style: s.style, merges: s.merges, colW: s.colW, rowH: s.rowH, imgs: s.imgs, freeze: s.freeze }; }) };
       store(SHEET_KEY, JSON.stringify({ book: light, t: Date.now() }));
     }, 600);
   }
@@ -6151,6 +6165,167 @@ button.filebtn { font-weight: 700; }
     if (e.key === "Escape") { clearCopy(); return; }
     var t = e.target; if (t && t.tagName === "TD" && t.closest("#sheetWrap") && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === "Delete" || e.key === "Backspace")) clearCopy();
   }, true);
+
+  // ---- ukotviť priečky ----
+  function applyFreeze() {
+    var st = document.getElementById("fzStyle");
+    if (!st) { st = document.createElement("style"); st.id = "fzStyle"; document.head.appendChild(st); }
+    var sh = book && curSheet(), f = sh && sh.freeze, fsel = $("xFreeze");
+    if (fsel) fsel.value = !f || (!f.r && !f.c) ? "none" : f.r === 1 && !f.c ? "r" : !f.r && f.c === 1 ? "c" : f.r === 1 && f.c === 1 ? "rc" : "cell";
+    var tb = $("sheetWrap").querySelector("table.xl");
+    if (!f || (!f.r && !f.c) || !tb || !tds.length) { st.textContent = ""; return; }
+    var P = "#sheetWrap table.xl ", css = "", rowsEl = tb.tBodies[0].rows, headH = tb.tHead.offsetHeight, top0 = rowsEl[0] ? rowsEl[0].offsetTop : 0;
+    var R = Math.min(f.r || 0, rowsEl.length), C = Math.min(f.c || 0, tds[0].length);
+    for (var r = 0; r < R; r++) css += P + "tbody tr:nth-child(" + (r + 1) + ") > * { position: sticky; top: " + (headH + rowsEl[r].offsetTop - top0) + "px; z-index: 3; }\n";
+    if (R) css += P + "tbody tr:nth-child(-n+" + R + ") > td { background-color: var(--surface); }\n" + P + "tbody tr:nth-child(" + R + ") > * { box-shadow: inset 0 -2px 0 #8a94a3; }\n" + P + "tbody tr:nth-child(-n+" + R + ") > th.rh { z-index: 5; }\n";
+    var widths = columnWidths(sh, tds[0].length), x = 46;
+    for (var c = 0; c < C; c++) {
+      css += P + "td[data-c=\"" + c + "\"] { position: sticky; left: " + x + "px; z-index: 2; background-color: var(--surface); }\n" + P + "thead th[data-col=\"" + c + "\"] { left: " + x + "px; z-index: 4; }\n";
+      if (R) css += P + "tbody tr:nth-child(-n+" + R + ") > td[data-c=\"" + c + "\"] { z-index: 4; }\n";
+      x += widths[c];
+    }
+    if (C) css += P + "td[data-c=\"" + (C - 1) + "\"], " + P + "thead th[data-col=\"" + (C - 1) + "\"] { box-shadow: inset -2px 0 0 #8a94a3; }\n";
+    st.textContent = css;
+  }
+  $("xFreeze").addEventListener("change", function () {
+    if (!book) return; var sh = curSheet(), v = $("xFreeze").value;
+    sh.freeze = v === "none" ? null : v === "r" ? { r: 1, c: 0 } : v === "c" ? { r: 0, c: 1 } : v === "rc" ? { r: 1, c: 1 } : { r: active.r, c: active.c };
+    if (sh.freeze && !sh.freeze.r && !sh.freeze.c) { sh.freeze = null; status("Označ bunku pod riadkom a vpravo od stĺpca, ktoré chceš ukotviť (napr. B2).", true, 6000); }
+    applyFreeze(); setDirty(true); autosaveSheet();
+    if (sh.freeze) { var fzp = []; if (sh.freeze.r) fzp.push(sh.freeze.r === 1 ? "horný riadok" : "riadky 1 až " + sh.freeze.r); if (sh.freeze.c) fzp.push(sh.freeze.c === 1 ? "prvý stĺpec" : "stĺpce A až " + colName(sh.freeze.c - 1)); status("Ukotvené: " + fzp.join(" a ") + ". Pri posúvaní ostanú na mieste.", false, 4500); window.ptTrack && window.ptTrack("excel-ukotvit"); }
+  });
+
+  // ---- vyplniť potiahnutím za roh (1, 2, 3…, dni, mesiace, dátumy, vzorce) ----
+  var FILL_LISTS = [
+    ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"], ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota", "Nedeľa"],
+    ["Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota", "Neděle"], ["Čt", "Pá"],
+    ["Január", "Február", "Marec", "Apríl", "Máj", "Jún", "Júl", "August", "September", "Október", "November", "December"],
+    ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"],
+    ["Jan", "Feb", "Mar", "Apr", "Máj", "Jún", "Júl", "Aug", "Sep", "Okt", "Nov", "Dec"],
+    ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  ];
+  function fillList(v) {
+    var t = String(v).trim(), lo = t.toLowerCase();
+    for (var i = 0; i < FILL_LISTS.length; i++) { var L2 = FILL_LISTS[i]; for (var j = 0; j < L2.length; j++) if (L2[j].toLowerCase() === lo) return { list: L2, i: j, up: t === t.toUpperCase() && t !== t.toLowerCase(), low: t === lo }; }
+    return null;
+  }
+  function caseLike(w, m) { return m.up ? w.toUpperCase() : m.low ? w.toLowerCase() : w; }
+  var NUM_RX = /^\s*(-?\d+(?:[.,]\d+)?)\s*$/, DATE_RX = /^\s*(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})\s*$/;
+  function fillNum(v) { var m = String(v).match(NUM_RX); return m ? parseFloat(m[1].replace(",", ".")) : null; }
+  function fmtNum(x, comma, dec) { var s = dec ? x.toFixed(dec) : String(Math.round(x * 1e10) / 1e10); return comma ? s.replace(".", ",") : s; }
+  // vráti funkciu k -> hodnota pre k-tý nový prvok (k = 1, 2, … za koncom; pri ťahaní späť sa volá so zápornými)
+  function fillSeries(vals, copyOnly) {
+    var n = vals.length, last = vals[n - 1];
+    if (copyOnly || vals.every(function (v) { return v === ""; })) return function (k) { return vals[((k - 1) % n + n) % n]; };
+    var nums = vals.map(fillNum);
+    if (nums.every(function (x) { return x !== null; })) {
+      var step = n > 1 ? (nums[n - 1] - nums[0]) / (n - 1) : 1, comma = vals.some(function (v) { return /,/.test(v); });
+      var dec = Math.max.apply(null, vals.map(function (v) { var m = String(v).match(/[.,](\d+)\s*$/); return m ? m[1].length : 0; }));
+      return function (k) { return fmtNum(nums[n - 1] + step * k, comma, dec); };
+    }
+    var ds = vals.map(function (v) { var m = String(v).match(DATE_RX); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null; });
+    if (ds.every(function (x) { return x !== null; })) {
+      var dstep = n > 1 ? (ds[n - 1] - ds[0]) / (n - 1) : 86400000;
+      return function (k) { var d = new Date(ds[n - 1] + dstep * k); return d.getUTCDate() + "." + (d.getUTCMonth() + 1) + "." + d.getUTCFullYear(); };
+    }
+    var ls = vals.map(fillList);
+    if (ls.every(function (x) { return x && x.list === ls[0].list; })) {
+      var L2 = ls[0].list, lstep = n > 1 ? ((ls[n - 1].i - ls[0].i) / (n - 1)) : 1, m0 = ls[n - 1];
+      return function (k) { return caseLike(L2[(((m0.i + Math.round(lstep * k)) % L2.length) + L2.length) % L2.length], m0); };
+    }
+    var tm = vals.map(function (v) { return String(v).match(/^(.*?)(\d+)(\D*)$/); });
+    if (tm.every(function (m) { return m && m[1] === tm[0][1] && m[3] === tm[0][3]; }) && String(last).charAt(0) !== "=") {
+      var tn = tm.map(function (m) { return +m[2]; }), tstep = n > 1 ? (tn[n - 1] - tn[0]) / (n - 1) : 1, pad = tm[n - 1][2].length;
+      return function (k) { var x = Math.round(tn[n - 1] + tstep * k), sx = String(Math.abs(x)); while (sx.length < pad) sx = "0" + sx; return tm[0][1] + (x < 0 ? "-" : "") + sx + tm[0][3]; };
+    }
+    return function (k) { return vals[((k - 1) % n + n) % n]; };
+  }
+  // vyplní z výberu src smerom dir ("d","u","r","l") o cnt buniek
+  function doFill(src, dir, cnt, copyOnly) {
+    var sh = curSheet(); snapX();
+    var vert = dir === "d" || dir === "u", lines = vert ? [src.c1, src.c2] : [src.r1, src.r2];
+    for (var ln = lines[0]; ln <= lines[1]; ln++) {
+      var cellsIn = [];
+      if (vert) for (var r = src.r1; r <= src.r2; r++) cellsIn.push([r, ln]); else for (var c = src.c1; c <= src.c2; c++) cellsIn.push([ln, c]);
+      var raws = cellsIn.map(function (p) { return (sh.cells[p[0]] && sh.cells[p[0]][p[1]]) || ""; });
+      var hasF = raws.some(function (v) { return String(v).charAt(0) === "="; });
+      var fwd = dir === "d" || dir === "r", gen = hasF ? null : fillSeries(fwd ? raws : raws.slice().reverse(), copyOnly);
+      for (var k = 1; k <= cnt; k++) {
+        var tr = vert ? (fwd ? src.r2 + k : src.r1 - k) : ln, tc = vert ? ln : (fwd ? src.c2 + k : src.c1 - k);
+        if (tr < 0 || tc < 0) break;
+        while (sh.cells.length <= tr) sh.cells.push(new Array(sh.cells[0].length).fill(""));
+        if (tc >= sh.cells[0].length) continue;
+        var si = ((k - 1) % cellsIn.length), sp = fwd ? cellsIn[si] : cellsIn[cellsIn.length - 1 - si];
+        var v = hasF ? shiftFormula(raws[fwd ? si : cellsIn.length - 1 - si], tr - sp[0], tc - sp[1]) : gen(fwd ? k : k);
+        sh.cells[tr][tc] = v;
+        var sk = sp[0] + "," + sp[1], tk = tr + "," + tc;
+        if (sh.style[sk]) sh.style[tk] = JSON.parse(JSON.stringify(sh.style[sk])); else delete sh.style[tk];
+        if (sh.fmt[sk]) sh.fmt[tk] = sh.fmt[sk]; else delete sh.fmt[tk];
+        if (sh.bold[sk]) sh.bold[tk] = sh.bold[sk]; else delete sh.bold[tk];
+      }
+    }
+    sh.cache = []; setDirty(true); autosaveSheet();
+    var nr = { r1: src.r1, c1: src.c1, r2: src.r2, c2: src.c2 };
+    if (dir === "d") nr.r2 += cnt; else if (dir === "u") nr.r1 = Math.max(0, nr.r1 - cnt); else if (dir === "r") nr.c2 = Math.min(sh.cells[0].length - 1, nr.c2 + cnt); else nr.c1 = Math.max(0, nr.c1 - cnt);
+    if (nr.r2 >= tds.length) renderSheet(); else refreshAll();
+    sel = nr; showSel();
+    window.ptTrack && window.ptTrack("excel-vyplnit");
+  }
+  window.ptDoFill = doFill;
+  var fhEl = null, fillPrev = null;
+  function cellOff(n) { var w = $("sheetWrap"), x = 0, y = 0; while (n && n !== w) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; if (n && !w.contains(n)) break; } return { x: x, y: y }; }
+  function placeFillHandle() {
+    var w = $("sheetWrap");
+    if (!fhEl || fhEl.parentNode !== w) { fhEl = document.createElement("div"); fhEl.className = "xfh"; fhEl.title = "Potiahni a vyplní sa 1, 2, 3…, dni, mesiace alebo vzorec. S Ctrl len skopíruje. Dvojklik vyplní nadol."; w.appendChild(fhEl); }
+    var b = tds[sel.r2] && tds[sel.r2][sel.c2];
+    if (!b) { fhEl.hidden = true; return; }
+    var o = cellOff(b); fhEl.hidden = false;
+    fhEl.style.left = (o.x + b.offsetWidth - 5) + "px"; fhEl.style.top = (o.y + b.offsetHeight - 5) + "px";
+  }
+  window.ptPlaceFillHandle = placeFillHandle;
+  (function () {
+    var w = $("sheetWrap"), drag = null;
+    function target(e) {
+      var el = document.elementFromPoint(e.clientX, e.clientY), td = el && el.closest && el.closest("#sheetWrap td");
+      if (!td) return null;
+      var r = +td.dataset.r, c = +td.dataset.c, s = drag.src;
+      var dd = r - s.r2, du = s.r1 - r, dr = c - s.c2, dl = s.c1 - c, best = Math.max(dd, du, dr, dl);
+      if (best <= 0) return { dir: "d", cnt: 0 };
+      return best === dd ? { dir: "d", cnt: dd } : best === du ? { dir: "u", cnt: du } : best === dr ? { dir: "r", cnt: dr } : { dir: "l", cnt: dl };
+    }
+    function preview(t) {
+      if (!fillPrev || fillPrev.parentNode !== w) { fillPrev = document.createElement("div"); fillPrev.className = "xfill"; w.appendChild(fillPrev); }
+      var s = drag.src, x = { r1: s.r1, c1: s.c1, r2: s.r2, c2: s.c2 };
+      if (t && t.cnt) { if (t.dir === "d") x.r2 += t.cnt; else if (t.dir === "u") x.r1 -= t.cnt; else if (t.dir === "r") x.c2 += t.cnt; else x.c1 -= t.cnt; }
+      var a = tds[x.r1] && tds[x.r1][x.c1], b = tds[Math.min(x.r2, tds.length - 1)] && tds[Math.min(x.r2, tds.length - 1)][Math.min(x.c2, tds[0].length - 1)];
+      if (!a || !b) return;
+      var pa = cellOff(a), pb = cellOff(b);
+      fillPrev.style.left = pa.x + "px"; fillPrev.style.top = pa.y + "px"; fillPrev.style.width = (pb.x + b.offsetWidth - pa.x) + "px"; fillPrev.style.height = (pb.y + b.offsetHeight - pa.y) + "px";
+    }
+    w.addEventListener("pointerdown", function (e) {
+      if (!e.target.classList || !e.target.classList.contains("xfh")) return;
+      e.preventDefault(); e.stopPropagation();
+      var a = document.activeElement; if (a && a.tagName === "TD") a.blur();
+      drag = { src: { r1: sel.r1, c1: sel.c1, r2: sel.r2, c2: sel.c2 }, t: null };
+      try { e.target.setPointerCapture(e.pointerId); } catch (x) {}
+    }, true);
+    w.addEventListener("pointermove", function (e) { if (!drag) return; var t = target(e); if (t) { drag.t = t; preview(t); } });
+    w.addEventListener("pointerup", function (e) {
+      if (!drag) return; var d = drag; drag = null;
+      if (fillPrev) { fillPrev.remove(); fillPrev = null; }
+      if (d.t && d.t.cnt > 0) doFill(d.src, d.t.dir, d.t.cnt, e.ctrlKey || e.metaKey);
+    });
+    w.addEventListener("dblclick", function (e) {
+      if (!e.target.classList || !e.target.classList.contains("xfh")) return;
+      e.preventDefault(); e.stopPropagation();
+      var sh = curSheet(), s = { r1: sel.r1, c1: sel.c1, r2: sel.r2, c2: sel.c2 }, col = s.c1 > 0 ? s.c1 - 1 : s.c2 + 1, end = s.r2;
+      var has = function (r, c) { return sh.cells[r] && sh.cells[r][c] !== "" && sh.cells[r][c] != null; };
+      if (!has(s.r2, col) && has(s.r2, s.c2 + 1)) col = s.c2 + 1;
+      while (has(end + 1, col)) end++;
+      if (end > s.r2) doFill(s, "d", end - s.r2, false); else status("Vedľa nie sú údaje, podľa ktorých by som vedela, pokiaľ vyplniť. Potiahni roh myšou.", false, 5000);
+    }, true);
+  })();
 
   // posun odkazov vo vzorci pri vložení na iné miesto (A1 -> B2), $A$1 zostane
   function shiftFormula(raw, dr, dc) {
@@ -7000,6 +7175,13 @@ button.filebtn { font-weight: 700; }
         cells.sort(function (x, y) { return x[0] - y[0]; });
         return '<row r="' + rn + '"' + attrs.replace(/\s*spans="[^"]*"/, "") + ">" + cells.map(function (x) { return x[1]; }).join("") + "</row>";
       });
+      if (sh.freeze && (sh.freeze.r || sh.freeze.c)) {
+        var fr = sh.freeze.r || 0, fc = sh.freeze.c || 0, tl = X.utils.encode_col(fc) + (fr + 1);
+        var pane = '<pane' + (fc ? ' xSplit="' + fc + '"' : "") + (fr ? ' ySplit="' + fr + '"' : "") + ' topLeftCell="' + tl + '" activePane="' + (fr && fc ? "bottomRight" : fr ? "bottomLeft" : "topRight") + '" state="frozen"/>';
+        var sv = '<sheetViews><sheetView workbookViewId="0">' + pane + '</sheetView></sheetViews>';
+        if (/<sheetViews[\s\S]*?<\/sheetViews>|<sheetViews\/>/.test(xml)) xml = xml.replace(/<sheetViews[\s\S]*?<\/sheetViews>|<sheetViews\/>/, sv);
+        else { var at = xml.search(/<sheetFormatPr|<cols>|<cols |<sheetData/); if (at > 0) xml = xml.slice(0, at) + sv + xml.slice(at); }
+      }
       X.CFB.utils.cfb_add(zip, "/xl/worksheets/sheet" + (i + 1) + ".xml", new TextEncoder().encode(xml));
     });
     var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
