@@ -373,7 +373,25 @@ html[data-app] .inst { margin-top: 0; margin-bottom: 18px; }
 #imgBar { position: fixed; z-index: 85; display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 8px 22px rgba(0,0,0,.18); padding: 3px; }
 #imgBar button { min-height: 0; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; font: 600 12.5px var(--font-body); color: var(--fg); cursor: pointer; }
 #imgBar button:hover { background: var(--accent-soft); }
-#imgGrip { position: fixed; z-index: 86; width: 14px; height: 14px; background: var(--accent); border: 2px solid #fff; border-radius: 3px; box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: nwse-resize; touch-action: none; }
+#imgFrame { position: fixed; z-index: 84; pointer-events: none; border: 1px solid #7a8394; box-sizing: border-box; }
+#imgFrame .ih { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 1.5px solid #5b6372; pointer-events: auto; touch-action: none; box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+#imgFrame .ih:hover { background: var(--accent-soft); border-color: var(--accent); }
+#imgFrame .ih-rot { position: absolute; left: -40px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #5b6372; pointer-events: auto; touch-action: none; cursor: grab; }
+#imgFrame .ih-rot::after { content: ""; position: absolute; left: 22px; top: 50%; width: 12px; border-top: 1.5px solid #5b6372; }
+#imgFrame .ih-rot:hover { color: var(--accent); }
+#imgFrame .ih-lay { position: absolute; right: -34px; top: 0; width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; pointer-events: auto; cursor: pointer; color: #3b5b9a; padding: 0; min-height: 0; }
+#imgFrame .ih-lay:hover, #imgFrame .ih-lay.on { background: var(--accent-soft); border-color: var(--accent); }
+#imgLay { position: fixed; z-index: 87; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.2); padding: 10px; width: 230px; font-size: 13px; }
+#imgLay .hd { display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: #2b4f8f; margin-bottom: 6px; }
+#imgLay .hd button { border: 0; background: none; font-size: 16px; cursor: pointer; min-height: 0; padding: 0 4px; color: var(--fg); }
+#imgLay .sub { background: var(--bg); color: var(--muted); font-weight: 600; font-size: 12px; padding: 3px 6px; margin: 6px 0 4px; border-radius: 3px; }
+#imgLay .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+#imgLay .opts button { width: 48px; height: 44px; border: 1px solid transparent; border-radius: 5px; background: none; cursor: pointer; display: grid; place-items: center; padding: 0; min-height: 0; color: #3b5b9a; }
+#imgLay .opts button:hover { background: var(--accent-soft); }
+#imgLay .opts button.on { background: var(--accent-soft); border-color: var(--accent); }
+.page-doc img[data-wrap="left"] { float: left; margin: 2px 14px 6px 0; }
+.page-doc img[data-wrap="right"] { float: right; margin: 2px 0 6px 14px; }
+.page-doc img[data-wrap="center"] { display: block; margin: 6px auto; }
 .page-doc img { max-width: 100%; height: auto; cursor: pointer; }
 .page-doc img.img-on { outline: 2px solid var(--accent); outline-offset: 2px; }
 #linkPop { position: fixed; z-index: 90; display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px; }
@@ -4905,9 +4923,16 @@ button.filebtn { font-weight: 700; }
           if (tag === "IMG") {
             var bytes = dataUriBytes(n.getAttribute("src"));
             if (bytes) {
-              var aw = +n.getAttribute("width"), w = aw || n.naturalWidth || n.width || 300, h = aw && n.naturalWidth ? Math.round(aw * n.naturalHeight / n.naturalWidth) : (n.naturalHeight || n.height || 200), max = 600;
+              var aw = +n.getAttribute("width"), ah = +n.getAttribute("height"), w = aw || n.naturalWidth || n.width || 300, h = ah || (aw && n.naturalWidth ? Math.round(aw * n.naturalHeight / n.naturalWidth) : (n.naturalHeight || n.height || 200)), max = 643;
               if (w > max) { h = Math.round(h * max / w); w = max; }
-              try { out.push(new D.ImageRun({ data: bytes, transformation: { width: w, height: h } })); } catch (e) {}
+              var wrap = n.getAttribute("data-wrap"), fl;
+              if (wrap && D.TextWrappingType) {
+                fl = { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.COLUMN, align: wrap === "left" ? D.HorizontalPositionAlign.LEFT : wrap === "right" ? D.HorizontalPositionAlign.RIGHT : D.HorizontalPositionAlign.CENTER },
+                  verticalPosition: { relative: D.VerticalPositionRelativeFrom.PARAGRAPH, offset: 0 },
+                  wrap: wrap === "center" ? { type: D.TextWrappingType.TOP_AND_BOTTOM } : { type: D.TextWrappingType.SQUARE, side: wrap === "left" ? D.TextWrappingSide.RIGHT : D.TextWrappingSide.LEFT },
+                  margins: { top: 50800, bottom: 50800, left: 114300, right: 114300 } };
+              }
+              try { out.push(new D.ImageRun(fl ? { data: bytes, transformation: { width: w, height: h }, floating: fl } : { data: bytes, transformation: { width: w, height: h } })); } catch (e) {}
             }
             return;
           }
@@ -8595,40 +8620,114 @@ button.filebtn { font-weight: 700; }
     var bar = document.createElement("div"); bar.id = "imgBar"; bar.hidden = true;
     bar.innerHTML = '<button type="button" data-ib="l" title="Otočiť doľava">⟲ Otočiť</button><button type="button" data-ib="r" title="Otočiť doprava">Otočiť ⟳</button><button type="button" data-ib="-">− Menší</button><button type="button" data-ib="+">+ Väčší</button><button type="button" data-ib="x">Zmazať</button>';
     document.body.appendChild(bar);
-    var grip = document.createElement("div"); grip.id = "imgGrip"; grip.hidden = true; grip.title = "Potiahni a zmeníš veľkosť obrázka";
-    document.body.appendChild(grip);
+    var ICO = {
+      inl: '<svg width="34" height="28" viewBox="0 0 34 28"><g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M2 21h30M2 25h30"/><path d="M8 19a9 9 0 0 1 18 0z" fill="currentColor" fill-opacity=".18"/></g></svg>',
+      left: '<svg width="34" height="28" viewBox="0 0 34 28"><g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M18 5h14M18 10h14M18 15h14M2 21h30M2 25h30"/><path d="M2 17a7 7 0 0 1 14 0z" fill="currentColor" fill-opacity=".18"/></g></svg>',
+      right: '<svg width="34" height="28" viewBox="0 0 34 28"><g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M2 5h14M2 10h14M2 15h14M2 21h30M2 25h30"/><path d="M18 17a7 7 0 0 1 14 0z" fill="currentColor" fill-opacity=".18"/></g></svg>',
+      center: '<svg width="34" height="28" viewBox="0 0 34 28"><g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M2 3h30M2 25h30"/><path d="M9 20a8 8 0 0 1 16 0z" fill="currentColor" fill-opacity=".18"/></g></svg>'
+    };
+    var frame = document.createElement("div"); frame.id = "imgFrame"; frame.hidden = true;
+    var HS = { nw: [0, 0, "nwse"], n: [50, 0, "ns"], ne: [100, 0, "nesw"], e: [100, 50, "ew"], se: [100, 100, "nwse"], s: [50, 100, "ns"], sw: [0, 100, "nesw"], w: [0, 50, "ew"] };
+    frame.innerHTML = Object.keys(HS).map(function (k) { return '<div class="ih" data-h="' + k + '"' + (k === "se" ? ' id="imgGrip"' : "") + ' style="left:' + HS[k][0] + '%;top:' + HS[k][1] + '%;cursor:' + HS[k][2] + '-resize" title="Potiahni a zmeníš veľkosť obrázka"></div>'; }).join("") +
+      '<div class="ih-rot" title="Potiahni a otočíš obrázok (so Shift po 15°)"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      '<button type="button" class="ih-lay" title="Možnosti rozloženia (obtekanie textu)">' + '<svg width="18" height="16" viewBox="0 0 34 28"><g stroke="currentColor" stroke-width="2" fill="none"><path d="M18 5h14M18 11h14M2 21h30"/><path d="M2 17a7 7 0 0 1 14 0z" fill="currentColor" fill-opacity=".25"/></g></svg></button>';
+    document.body.appendChild(frame);
+    var grip = frame.querySelector("#imgGrip");
+    var lay = document.createElement("div"); lay.id = "imgLay"; lay.hidden = true;
+    lay.innerHTML = '<div class="hd">Možnosti rozloženia<button type="button" data-lx aria-label="Zavrieť">✕</button></div>' +
+      '<div class="sub">Zarovno s textom</div><div class="opts"><button type="button" data-wrap="" title="Zarovno s textom">' + ICO.inl + '</button></div>' +
+      '<div class="sub">S obtekaním textu</div><div class="opts"><button type="button" data-wrap="left" title="Obrázok vľavo, text vpravo">' + ICO.left + '</button><button type="button" data-wrap="right" title="Obrázok vpravo, text vľavo">' + ICO.right + '</button><button type="button" data-wrap="center" title="Na stred, text hore a dole">' + ICO.center + '</button></div>';
+    document.body.appendChild(lay);
     var cur = null;
+    function zf() { return parseFloat(ed.style.zoom) || 1; }
     function maxW() { var cs = getComputedStyle(ed); return Math.max(60, ed.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); }
     function place() {
       if (!cur) return; var r = cur.getBoundingClientRect();
       bar.style.left = Math.max(6, Math.min(r.left, innerWidth - bar.offsetWidth - 6)) + "px"; var hb = document.querySelector("header.bar"), minT = (hb ? hb.getBoundingClientRect().bottom : 0) + 6;
-      bar.style.top = Math.max(minT, r.top - bar.offsetHeight - 6) + "px";
-      grip.style.left = (r.right - 8) + "px"; grip.style.top = (r.bottom - 8) + "px";
+      bar.style.top = Math.max(minT, r.top - bar.offsetHeight - 14) + "px";
+      frame.style.left = r.left + "px"; frame.style.top = r.top + "px"; frame.style.width = r.width + "px"; frame.style.height = r.height + "px";
+      if (!lay.hidden) { lay.style.left = Math.max(6, Math.min(r.right + 44, innerWidth - lay.offsetWidth - 6)) + "px"; lay.style.top = Math.max(minT, Math.min(r.top, innerHeight - lay.offsetHeight - 6)) + "px"; }
     }
-    function hide() { if (cur) cur.classList.remove("img-on"); cur = null; bar.hidden = true; grip.hidden = true; }
-    function rotate(img, dir) {
+    function hide() { if (cur) cur.classList.remove("img-on"); cur = null; bar.hidden = true; frame.hidden = true; lay.hidden = true; }
+    function setSize(img, w, h) {
+      img.setAttribute("width", Math.round(w));
+      if (h == null) { img.removeAttribute("height"); img.style.height = ""; }
+      else { img.setAttribute("height", Math.round(h)); img.style.height = Math.round(h) + "px"; }
+    }
+    // otočenie o ľubovoľný uhol: zapíše sa priamo do obrázka (ostane aj v .docx)
+    function bake(img, deg) {
+      var r = img.getBoundingClientRect(), z = zf(), dw = r.width / z, dh = r.height / z;
       var im = new Image();
       im.onload = function () {
-        var cv = document.createElement("canvas"); cv.width = im.naturalHeight; cv.height = im.naturalWidth;
-        var cx = cv.getContext("2d"); cx.translate(cv.width / 2, cv.height / 2); cx.rotate(dir * Math.PI / 2); cx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
-        var jpg = /^data:image\/jpe?g/i.test(img.src), out = jpg ? cv.toDataURL("image/jpeg", 0.92) : cv.toDataURL("image/png");
+        var k = im.naturalWidth / dw, sw = im.naturalWidth, sh = dh * k, a = deg * Math.PI / 180, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+        if (Math.abs(deg % 90) < 0.01) { c = Math.round(c); sn = Math.round(sn); }
+        var W = Math.max(1, Math.round(sw * c + sh * sn)), H = Math.max(1, Math.round(sw * sn + sh * c));
+        var jpg = /^data:image\/jpe?g/i.test(img.src), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        var cx = cv.getContext("2d"); if (jpg && Math.abs(deg % 90) > 0.01) { cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); }
+        cx.translate(W / 2, H / 2); cx.rotate(a); cx.drawImage(im, -sw / 2, -sh / 2, sw, sh);
+        var out = jpg ? cv.toDataURL("image/jpeg", 0.92) : cv.toDataURL("image/png");
         if (!jpg && out.length > 1500000) out = cv.toDataURL("image/jpeg", 0.88);
-        var shownH = img.getBoundingClientRect().height / (parseFloat(ed.style.zoom) || 1);
-        img.src = out; img.setAttribute("width", Math.round(Math.max(40, Math.min(maxW(), shownH)))); img.removeAttribute("height");
+        img.style.transform = ""; img.src = out;
+        setSize(img, Math.max(30, Math.min(maxW(), W / k)), null);
         setDirty(true); setTimeout(place, 30);
       };
-      im.onerror = function () { status("Tento obrázok sa nedá otočiť.", true, 3000); };
+      im.onerror = function () { img.style.transform = ""; status("Tento obrázok sa nedá otočiť.", true, 3000); };
       im.src = img.src;
     }
-    grip.addEventListener("pointerdown", function (e) {
-      if (!cur) return; e.preventDefault(); e.stopPropagation();
-      var img = cur, z = parseFloat(ed.style.zoom) || 1, x0 = e.clientX, w0 = img.getBoundingClientRect().width / z, mw = maxW();
-      try { grip.setPointerCapture(e.pointerId); } catch (x) {}
-      function mv(ev) { var nw = Math.round(Math.max(40, Math.min(mw, w0 + (ev.clientX - x0) / z))); img.setAttribute("width", nw); img.removeAttribute("height"); place(); }
-      function up() { grip.removeEventListener("pointermove", mv); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up); setDirty(true); place(); }
-      grip.addEventListener("pointermove", mv); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
+    function rotate(img, dir) { bake(img, dir * 90); }
+    function drag(e, onMove, onUp) {
+      e.preventDefault(); e.stopPropagation(); var el = e.currentTarget;
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      function mv(ev) { onMove(ev); }
+      function up(ev) { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); onUp(ev); }
+      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    }
+    frame.querySelectorAll(".ih").forEach(function (hd) {
+      hd.addEventListener("pointerdown", function (e) {
+        if (!cur) return;
+        var img = cur, h = hd.getAttribute("data-h"), z = zf(), r = img.getBoundingClientRect(), w0 = r.width / z, h0 = r.height / z, x0 = e.clientX, y0 = e.clientY, mw = maxW();
+        var sx = /e/.test(h) ? 1 : /w/.test(h) ? -1 : 0, sy = /s/.test(h) ? 1 : /^n/.test(h) ? -1 : 0, stretched = img.hasAttribute("height");
+        drag(e, function (ev) {
+          var dx = (ev.clientX - x0) / z * sx, dy = (ev.clientY - y0) / z * sy;
+          if (sx && sy) {   // roh: bez pokrivenia
+            var f = Math.max((w0 + dx) / w0, (h0 + dy) / h0), nw = Math.max(30, Math.min(mw, w0 * f));
+            setSize(img, nw, stretched ? nw * h0 / w0 : null);
+          } else if (sx) setSize(img, Math.max(20, Math.min(mw, w0 + dx)), h0);
+          else setSize(img, w0, Math.max(20, h0 + dy));
+          place();
+        }, function () { setDirty(true); place(); });
+      });
     });
-    ed.addEventListener("click", function (e) { if (e.target.tagName === "IMG") { hide(); cur = e.target; cur.classList.add("img-on"); bar.hidden = false; grip.hidden = false; place(); } else hide(); });
+    var rot = frame.querySelector(".ih-rot");
+    rot.addEventListener("pointerdown", function (e) {
+      if (!cur) return;
+      var img = cur, r = img.getBoundingClientRect(), cxp = r.left + r.width / 2, cyp = r.top + r.height / 2, a0 = Math.atan2(e.clientY - cyp, e.clientX - cxp), deg = 0;
+      frame.classList.add("rot"); bar.hidden = true;
+      drag(e, function (ev) {
+        deg = (Math.atan2(ev.clientY - cyp, ev.clientX - cxp) - a0) * 180 / Math.PI;
+        deg = ((deg + 540) % 360) - 180;
+        if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
+        else { var n90 = Math.round(deg / 90) * 90; if (Math.abs(deg - n90) < 4) deg = n90; }
+        img.style.transform = "rotate(" + deg + "deg)";
+        frame.style.transform = "rotate(" + deg + "deg)";
+        status("Otočenie " + Math.round(deg) + "°", false, 1200);
+      }, function () {
+        frame.style.transform = ""; frame.classList.remove("rot"); bar.hidden = false;
+        if (Math.abs(deg) < 0.5) { img.style.transform = ""; place(); return; }
+        bake(img, deg);
+      });
+    });
+    function syncLay() { var w = cur ? cur.getAttribute("data-wrap") || "" : ""; lay.querySelectorAll("[data-wrap]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-wrap") === w); }); }
+    frame.querySelector(".ih-lay").addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); });
+    frame.querySelector(".ih-lay").addEventListener("click", function (e) { e.stopPropagation(); lay.hidden = !lay.hidden; frame.querySelector(".ih-lay").classList.toggle("on", !lay.hidden); syncLay(); place(); });
+    lay.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    lay.addEventListener("click", function (e) {
+      if (e.target.closest("[data-lx]")) { lay.hidden = true; frame.querySelector(".ih-lay").classList.remove("on"); return; }
+      var b = e.target.closest("[data-wrap]"); if (!b || !cur) return;
+      var w = b.getAttribute("data-wrap"); if (w) cur.setAttribute("data-wrap", w); else cur.removeAttribute("data-wrap");
+      setDirty(true); syncLay(); setTimeout(place, 20);
+    });
+    ed.addEventListener("click", function (e) { if (e.target.tagName === "IMG") { hide(); cur = e.target; cur.classList.add("img-on"); bar.hidden = false; frame.hidden = false; lay.hidden = true; frame.querySelector(".ih-lay").classList.remove("on"); place(); } else hide(); });
     bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
     bar.addEventListener("click", function (e) {
       var b = e.target.closest("[data-ib]"); if (!b || !cur) return;
@@ -8636,9 +8735,9 @@ button.filebtn { font-weight: 700; }
       if (a === "x") { cur.remove(); hide(); setDirty(true); return; }
       if (a === "l" || a === "r") { rotate(cur, a === "r" ? 1 : -1); return; }
       var w = +cur.getAttribute("width") || cur.width, nw = Math.round(Math.max(40, Math.min(maxW(), w * (a === "+" ? 1.15 : 1 / 1.15))));
-      cur.setAttribute("width", nw); cur.removeAttribute("height"); setDirty(true); place();
+      var st = cur.hasAttribute("height"); setSize(cur, nw, st ? (+cur.getAttribute("height")) * nw / w : null); setDirty(true); place();
     });
-    document.addEventListener("pointerdown", function (e) { if (cur && !e.target.closest("#imgBar") && e.target !== grip && e.target !== cur) hide(); }, true);
+    document.addEventListener("pointerdown", function (e) { if (cur && !e.target.closest("#imgBar") && !e.target.closest("#imgFrame") && !e.target.closest("#imgLay") && e.target !== cur) hide(); }, true);
     window.addEventListener("scroll", function () { if (cur) place(); }, true);
   })();
 
